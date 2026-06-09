@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="UTF-8">
+		<title>受理时间、地点</title>
+		<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no">
+		<style type="text/css">
+			*{
+				padding: 0px;
+				margin: 0px;
+			}
+			
+			img{
+				width: 25px;
+				height: 25px;
+				margin: 10px;
+				vertical-align: middle;
+			}
+			
+			span{
+				color: darkgray;
+				display: inline-block;
+				vertical-align: middle;				
+			}
+			
+			.addrContainer{
+				margin: 0px 20px 0px 45px;
+			}
+			.sjContainer{
+				margin: 0px 20px 0px 45px;
+			}
+		</style>
+	</head>
+	<body>
+		<img src="../../image/bs_address.png" /><span>受理地点</span>
+		<div class="addrContainer"></div>
+		<!--分隔线-->
+		<div style="width: 100%;height: 1px;background-color: lightgray;margin-top: 10px;"></div>
+		<img src="../../image/bs_sj.png" /><span>受理时间</span>
+		<div class="sjContainer"></div>
+		
+	</body>
+	<script type="text/javascript" src="../../js/utils.js"></script>
+	<script type="text/javascript">
+		var addressStr = sessionStorage.getItem('ADDRESS');
+		var timeStr = sessionStorage.getItem('OFFICE_HOUR');
+		document.querySelector('.addrContainer').innerHTML = addressStr == null?'暂无':addressStr;
+		document.querySelector('.sjContainer').innerHTML = timeStr == null? '暂无':timeStr;
+	</script>
+</html>

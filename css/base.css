@@ -1,0 +1,1397 @@
+body,
+td,
+th {
+	font-size: 14px;
+}
+
+body {
+	margin: 0;
+	padding: 0;
+	margin-left: 0px;
+	margin-top: 0px;
+	margin-right: 0px;
+	margin-bottom: 0px;
+	background: #FFFFFF;
+	-webkit-text-size-adjust: 100%;
+	-webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+	-webkit-appearance: none;
+	-moz-appearance: textfield;
+}
+
+input::-webkit-input-placeholder {
+	color: #999;
+}
+
+input:-moz-placeholder {
+	color: #999;
+}
+
+input::-moz-placeholder {
+	color: #999;
+}
+
+input:-ms-input-placeholder {
+	color: #999;
+}
+
+input[type=color],
+input[type=date],
+input[type=datetime-local],
+input[type=datetime],
+input[type=email],
+input[type=month],
+input[type=number],
+input[type=password],
+input[type=search],
+input[type=tel],
+input[type=text],
+input[type=time],
+input[type=url],
+input[type=week],
+select {
+	-moz-appearance: none;
+	-ms-appearance: none;
+	-o-appearance: none;
+	-webkit-user-select: text !important;
+	outline: 0;
+	outline-color: invert;
+	outline-style: none;
+	outline-width: 0px;
+	border: none;
+	border-style: none;
+	text-shadow: none;
+	-webkit-appearance: none;
+	-webkit-user-select: text;
+	outline-color: transparent;
+	box-shadow: none;
+	background-color: transparent;
+	padding: 0;
+}
+
+a {
+	text-decoration: none;
+	color: #0090EF;
+}
+
+ul {
+	list-style: none;
+}
+
+select {
+	background: transparent;
+	background-color: #FFFFFF;
+	border: 0!important;
+	border: none;
+	outline: none;
+	font-size: 14px;
+	height: 36px;
+	line-height: 36px;
+	-webkit-appearance: none;
+}
+
+select option {
+	font-size: 14px;
+	font-weight: normal;
+}
+
+.sure-button {
+	margin-top: 20px;
+	width: 100%;
+	padding: 8px;
+	color: #FFFFFF;
+	border-radius: 3px;
+	border: 1px solid #009CF9;
+	background: #009CF9;
+	font-size: 18px;
+	text-align: center;
+	opacity: 0.7;
+	outline: none;
+}
+
+.blxz-button {
+	margin-top: 20px;
+	width: 100%;
+	padding: 8px;
+	color: #FFFFFF;
+	border-radius: 3px;
+	border: 1px solid #009CF9;
+	background: #009CF9;
+	font-size: 15px;
+	height: 40px;
+	text-align: center;
+	outline: none;
+}
+
+.button-common {
+	width: 100%;
+	padding: 5px 0;
+	width: 95px;
+	color: #FFFFFF;
+	border-radius: 3px;
+	border: 1px solid #57B0FD;
+	background: #339EFC;
+	font-size: 15px;
+	text-align: center;
+	outline: none;
+}
+
+.button-wrapper {
+	background: white;
+	text-align: center;
+	padding: 20px;
+}
+
+.button-goon {
+	width: 100%;
+	padding: 8px 10px;
+	color: #FFFFFF;
+	width: auto;
+	border-radius: 3px;
+	border: 1px solid #57B0FD;
+	background: #339EFC;
+	font-size: 15px;
+	text-align: center;
+	outline: none;
+}
+
+.button-goon:active {
+	background: #57B0FD;
+}
+
+.button-common:active {
+	background: #57B0FD;
+}
+
+.a-upload {
+	padding: 4px 10px;
+	height: 20px;
+	line-height: 20px;
+	position: relative;
+	cursor: pointer;
+	background: #F7FCFF;
+	border: 1px solid #118EE9;
+	border-radius: 4px;
+	overflow: hidden;
+	display: inline-block;
+	*display: inline;
+	*zoom: 1
+}
+
+.a-upload input {
+	position: absolute;
+	font-size: 100px;
+	right: 0;
+	top: 0;
+	opacity: 0;
+	filter: alpha(opacity=0);
+	cursor: pointer
+}
+
+.a-upload:hover {
+	color: #F2F2F2;
+	background: #118EE9;
+	border-color: #118EE9;
+	text-decoration: none
+}
+
+.button-zlk {
+	display: none;
+}
+
+.button-dzzz {
+	display: none;
+}
+
+.bott {
+	width: 100%;
+	height: 54px;
+	color: #666666;
+	font-size: 12px;
+	position: fixed;
+	bottom: 5px;
+}
+
+.bottext {
+	margin-top: 10px;
+	height: 12px;
+	line-height: 12px;
+	text-align: center;
+}
+
+.bottom {
+	overflow-x: hidden;
+	display: none;
+}
+
+#search:active {
+	opacity: 0.7;
+}
+
+
+/*loading*/
+
+.loaddiv {
+	position: fixed;
+	top: 0;
+	left: 0;
+	bottom: 0;
+	right: 0;
+	z-index: 999;
+	display: none;
+}
+
+.loaddiv-child {
+	background-color: #000000;
+	opacity: 0.6;
+	border-radius: 10px;
+	position: fixed;
+	left: 50%;
+	top: 60%;
+	width: 120px;
+	height: 120px;
+	margin-left: -60px;
+	margin-top: -60px;
+	text-align: center;
+	z-index: 1008;
+	display: block;
+}
+
+.loadimg {
+	background-color: #000000;
+	width: 60px;
+	height: 60px;
+	border-radius: 10px;
+	margin: 0 auto;
+	margin-top: 10px;
+	padding: 10px 10px 0;
+}
+
+.loadtext {
+	margin: 0px;
+	line-height: 25px;
+	font-size: 14px;
+	text-align: center;
+	color: #F2F2F2;
+}
+
+.button-div {
+	padding: 15px 10px 0;
+	float: left;
+	font-size: 14px;
+	text-align: center;
+	width: 95%;
+}
+
+
+/**
+ * 陕西。。start.. 
+ */
+
+.wrapper-blxz {
+	background: white;
+}
+
+.wrapper-gdbscx {
+	font-size: 12px;
+	color: #333333;
+}
+
+.wrapper-gdbscx-blxz {
+	font-size: 12px;
+	color: #333333;
+}
+
+.wrapper-gdbscx-gxhfw {
+	font-size: 12px;
+	color: #333333;
+}
+
+.wrapper-gdbscx-jbxx {
+	font-size: 12px;
+	color: #333333;
+}
+
+.wrapper-gdbscx-sbcl {
+	font-size: 12px;
+	color: #333333;
+	margin-bottom: 67px;
+}
+
+.wrapper-gdbscx-sbgz {
+	font-size: 12px;
+	color: #333333;
+}
+
+.wrapper-gdbscx-xzsxxkb {
+	font-size: 12px;
+	color: #333333;
+}
+
+ul {
+	padding: 0;
+	margin: 0;
+}
+
+.bottom-ul {
+	overflow: hidden;
+	margin: 0 12px;
+}
+
+.bottom-ul li {
+	text-align: center;
+	float: left;
+	width: 33.333%;
+}
+
+.bottom-ul-sbcl {
+	overflow: hidden;
+}
+
+.bottom-ul-sbcl li {
+	text-align: center;
+	float: left;
+	width: 33%;
+}
+
+.ul-top {
+	width: 100%;
+	overflow: hidden;
+}
+
+.ul-top li {
+	float: left;
+}
+
+.top-nav {
+	position: relative;
+	background-color: white;
+	margin-top: 12px;
+	padding: 12px 10px;
+	display: none;
+}
+
+.top-nav-above {
+	width: 100%;
+	padding: 0;
+}
+
+.line-wrapper {
+	position: relative;
+	float: left;
+	height: 0.8rem;
+	margin-top: 0.1rem;
+}
+
+.top-nav-line {
+	margin-top: 0.4rem;
+	width: 0.8rem;
+	height: 1px;
+	background: #339EFC;
+}
+
+.line-long {
+	width: 1.2rem;
+}
+
+.top-nav-pic {
+	width: 0.8rem;
+	height: 0.8rem;
+	padding: 0.1rem;
+	text-align: center;
+}
+
+.li-tip {
+	width: 100%;
+	height: 0.4rem;
+	color: #57B0FD;
+	font-size: 0.28rem;
+	line-height: 0.4rem;
+}
+
+.div-ydxz {
+	width: 39%;
+	float: left;
+	text-align: center;
+}
+
+.div-sbxx {
+	width: 23%;
+	float: left;
+	text-align: center;
+}
+
+.div-sbgz {
+	width: 37%;
+	float: left;
+	text-align: center;
+}
+
+.top-nav-bottom {
+	position: relative;
+	padding: 0.2rem 0;
+	color: #57B0FD;
+}
+
+
+/**
+ * #F2F2F2
+ * #DDDDDD
+ * #57B0FD 
+ */
+
+.body-jbxx {
+	display: none;
+	position: relative;
+	background-color: white;
+	padding: 0px 10px;
+	margin-top: 10px;
+	margin-bottom: 10px;
+}
+
+.necessary:before {
+	content: "*";
+	color: red;
+}
+
+.main-title-wrapper {
+	padding: 10px 0;
+	vertical-align: middle;
+}
+
+.main-vertical-line {
+	height: 20px;
+	width: 1px;
+	background: #57B0FD;
+	float: left;
+}
+
+.main-title-text {
+	font-size: 16px;
+	margin-left: 5px;
+	color: #57B0FD;
+	font-weight: 400;
+}
+
+.doublephone {
+	display: block;
+	width: auto;
+	padding-left: 0;
+}
+
+input[type="radio"]+label::before {
+	content: "\a0";
+	/*不换行空格*/
+	display: inline-block;
+	vertical-align: middle;
+	font-size: 18px;
+	width: 0.1rem;
+	height: 0.1rem;
+	margin-right: .4em;
+	border-radius: 50%;
+	border: 1px solid #E2E2E2;
+	text-indent: .16em;
+	line-height: 1;
+	box-sizing: content-box;
+	background-color: #E2E2E2;
+	background-clip: content-box;
+	padding: .16em;
+}
+
+input[type="radio"]:checked+label::before {
+	border: 1px solid #57B0FD;
+	background-color: #57B0FD;
+	background-clip: content-box;
+	padding: .16em;
+}
+
+input[type="radio"] {
+	position: absolute;
+	clip: rect(0, 0, 0, 0);
+}
+
+.phones1 {
+	float: left;
+	position: relative;
+	/* 设置为相对定位，以便让子元素能绝对定位 */
+	height: 0.45rem;
+	margin-bottom: 0.1rem;
+	padding-left: 0;
+	margin-left: 0;
+}
+
+.phones2 {
+	float: left;
+	position: relative;
+	/* 设置为相对定位，以便让子元素能绝对定位 */
+	height: 0.45rem;
+	padding-left: 0;
+	margin-left: 0.4rem;
+}
+
+.tab-radio1 {
+	float: left;
+	position: relative;
+	/* 设置为相对定位，以便让子元素能绝对定位 */
+	height: 0.45rem;
+	margin-bottom: 0.1rem;
+	padding-left: 0;
+	margin-left: 0;
+}
+
+.tab-radio2 {
+	float: left;
+	position: relative;
+	/* 设置为相对定位，以便让子元素能绝对定位 */
+	height: 0.45rem;
+	padding-left: 0;
+	margin-left: 0.4rem;
+}
+
+.tab-radio3 {
+	float: left;
+	position: relative;
+	/* 设置为相对定位，以便让子元素能绝对定位 */
+	height: 0.45rem;
+	padding-left: 0;
+	margin-left: 0.4rem;
+}
+
+.common-left-radio {
+	float: left;
+	position: relative;
+	/* 设置为相对定位，以便让子元素能绝对定位 */
+	height: 0.45rem;
+	margin-bottom: 0.1rem;
+	padding-left: 0;
+	margin-left: 0;
+}
+
+.common-right-radio {
+	float: left;
+	position: relative;
+	/* 设置为相对定位，以便让子元素能绝对定位 */
+	height: 0.45rem;
+	padding-left: 0;
+	margin-left: 0.4rem;
+}
+
+.sex label {
+	display: block;
+	height: 0.45rem;
+	width: 0.45rem;
+	line-height: 40px;
+	font-size: 0.28rem;
+	cursor: pointer;
+}
+
+.phone1 {
+	width: auto;
+}
+
+.phone2 {
+	width: auto;
+}
+
+.view-pager {
+	font-size: 14px;
+	color: #C5C5C5;
+}
+
+.bottom-btn {
+	background-color: white;
+	padding: 30px 10px;
+	width: auto;
+}
+
+.height-200 {
+	background: white;
+	height: 180px;
+}
+
+.bottom-btn-sbcl {
+	background-color: white;
+	padding: 0 10px 10px;
+	width: auto;
+}
+
+.gxhfw-toptips {
+	position: relative;
+	padding: 12px 10px;
+	font-size: 14px;
+	color: #333333;
+	text-align: left;
+	line-height: 1.5;
+	margin: 0;
+	background-color: #E7F2FB;
+}
+
+.sptj-toptips {
+	position: relative;
+	padding: 12px 10px;
+	font-size: 14px;
+	color: #333333;
+	text-align: left;
+	line-height: 1.5;
+	margin: 0;
+}
+
+.sbgz-toptips {
+	position: relative;
+	padding: 6px 10px;
+	font-size: 14px;
+	color: #333333;
+	text-align: left;
+	line-height: 1.5;
+	margin: 0;
+}
+
+
+/**
+ * 陕西。。end..
+ */
+
+.wrapper-index {
+	overflow-x: hidden;
+	margin: 20px 10px;
+	overflow: hidden;
+}
+
+.tips-ul {
+	padding: 10px 0px 0px 24px;
+	margin: 0;
+}
+
+.tips-ul li {
+	height: 25px;
+}
+
+.grbs-body {}
+
+.frbs-body {
+	display: none;
+}
+
+.yj-body {}
+
+.formui-body {}
+
+.input-ul {
+	padding: 0px;
+	margin: 0;
+	background-color: #FFFFFF;
+}
+
+.input-ul li {
+	vertical-align: middle;
+	padding: 3px 0;
+	position: relative;
+	color: #000000;
+	height: 40px;
+	text-align: right;
+	line-height: 40px;
+	border-bottom: 1px solid #E7E7E7;
+}
+
+.li-left-div {
+	float: left;
+	padding: 0;
+	margin: 0;
+	font-size: 14px;
+	width: 35%;
+	line-height: 40px;
+	padding-right: 10px;
+}
+
+.li-left-div-textarea {
+	float: left;
+	padding: 0;
+	margin: 0;
+	font-size: 14px;
+	width: 35%;
+	line-height: 120px;
+	height: 120px;
+	padding-right: 10px;
+}
+
+.div-toolong {
+	overflow: hidden;
+	word-break: normal;
+	word-wrap: break-word;
+	height: 100%;
+	line-height: 1.5;
+	vertical-align: middle;
+}
+
+.sbcx-subtitle-div {
+	font-size: 14px;
+	line-height: 40px;
+	padding-right: 10px;
+}
+
+.hide {
+	display: none;
+}
+
+.star-cl {
+	position: absolute;
+	top: 10px;
+	display: inline-block;
+	width: 20px;
+	height: 20px;
+}
+
+.li-left-div2 {
+	float: left;
+	padding: 0;
+	margin: 0;
+	width: 35%;
+	line-height: 40px;
+}
+
+.li-right {
+	float: left;
+	height: 100%;
+	font-size: 14px;
+	display: block;
+	width: 55%;
+	padding: 0;
+	padding-left: 10px;
+	outline: none;
+}
+
+.li-right select {
+	float: left;
+	height: 100%;
+	font-size: 14px;
+	display: block;
+	padding: 0;
+	outline: none;
+}
+
+.li-right-span {
+	height: 100%;
+	float: left;
+}
+
+.sfz-pull-down {
+	width: auto;
+}
+
+.img-select-down {
+	float: left;
+	width: 13px;
+	height: 15px;
+	margin: 12px 0 0;
+}
+
+.li-input {
+	font-size: 14px;
+	height: 100%;
+	display: block;
+	width: 55%;
+	padding: 0;
+	padding-left: 10px;
+	outline: none;
+}
+
+.upload-pic-ul {
+	float: left;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	margin: 0;
+	display: none;
+	background-color: #FFFFFF;
+}
+
+.upload-pic-ul>li {
+	float: left;
+	width: 100%;
+	height: 100%;
+	position: relative;
+	box-sizing: border-box;
+	color: #000000;
+	border-bottom: 1px solid #F1F1F5;
+}
+
+.upload-pic-ul2 {
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	margin: 0;
+	background-color: #FFFFFF;
+}
+
+.upload-pic-ul2>li {
+	width: 100%;
+	height: 100%;
+	position: relative;
+	box-sizing: border-box;
+	color: #000000;
+	/*border-bottom: 1px solid #F1F1F5;*/
+}
+
+.pic-wrapper-div {
+	position: relative;
+	box-sizing: border-box;
+	float: left;
+	width: 100%;
+	padding: 0 10px;
+}
+
+.pic-selected-wrapper {
+	position: relative;
+	width: 100%;
+}
+
+.pic-selected {
+	width: 50px;
+	height: 50px;
+}
+
+
+/*下拉选择的*/
+
+.select-div-wrapper {
+	position: relative;
+	box-sizing: border-box;
+	float: left;
+	width: 100%;
+	line-height: 40px;
+	height: 40px;
+	padding: 0 10px;
+}
+
+.li-select {
+	font-size: 14px;
+	padding: 0;
+	height: 100%;
+	width: 68%;
+	outline: none;
+}
+
+.pic-select {
+	position: absolute;
+	width: 14px;
+	height: 14px;
+	right: 20px;
+	top: 14px;
+}
+
+.radio-ul {
+	float: left;
+	position: relative;
+	width: 100%;
+	height: 100%;
+	padding: 10px 0px 0px;
+	margin: 0;
+	background: #FFFFFF;
+}
+
+.radio-ul li {
+	float: left;
+	width: 100%;
+	height: 100%;
+	padding: 0 10px;
+	position: relative;
+	box-sizing: border-box;
+	color: #000000;
+	min-height: 100px;
+	border-bottom: 1px solid #F1F1F5;
+}
+
+.radio-wrapper-div {
+	float: left;
+	height: 25px;
+	width: 50%;
+}
+
+.radio-item-left {
+	float: left;
+	width: 25px;
+	height: 25px;
+}
+
+.radio-item-right {
+	font-size: 14px;
+	line-height: 25px;
+	margin-left: 35px;
+}
+
+.radio-right-div {
+	position: absolute;
+	width: 70%;
+	font-size: 14px;
+	top: 35px;
+	left: 86px;
+}
+
+.radio-item-div {
+	float: left;
+	width: 50%;
+	background: yellowgreen;
+	height: 30px;
+}
+
+.textarea-ul {
+	float: left;
+	width: 100%;
+	height: 100%;
+	padding: 10px 0px 0px;
+	margin: 0;
+	background: #FFFFFF;
+}
+
+.textarea-ul li {
+	float: left;
+	width: 100%;
+	height: 100%;
+	padding: 0 10px;
+	position: relative;
+	box-sizing: border-box;
+	color: #000000;
+	min-height: 100px;
+	border-bottom: 1px solid #F1F1F5;
+}
+
+.textarea {
+	width: 77%;
+	outline: none;
+	font-size: 14px;
+	box-sizing: border-box;
+	height: 160px;
+	/*background-color:#D7F8AB;*/
+	line-height: 1.5;
+	overflow-x: hidden;
+	overflow-y: auto;
+	border: 1px solid #999999;
+	padding: 3px 10px;
+}
+
+
+/*去除input=file的默认样式*/
+
+.input-file {
+	position: absolute;
+	width: 50px;
+	height: 50px;
+	left: 0;
+	right: 0;
+	top: 0;
+	opacity: 0;
+	filter: alpha(opacity=0);
+	cursor: pointer
+}
+
+
+/*多选图片的样式*/
+
+.mult-pics-ul {
+	width: 100%;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	position: relative;
+	display: block;
+	text-decoration: none;
+	box-sizing: border-box;
+}
+
+.mult-pics-ul li {
+	position: relative;
+	/*float: left;*/
+	margin: 5px 0;
+	padding: 0;
+	width: 50%;
+	height: 35px;
+	line-height: 30px;
+	text-align: left;
+	display: inline-block;
+}
+
+.mult-pics-item {
+	width: 90%;
+	height: 90%;
+	overflow: hidden;
+	word-break: normal;
+	text-align: center;
+	padding: 8px 0;
+	text-overflow: ellipsis;
+	vertical-align: middle;
+	word-wrap: break-word;
+	white-space: nowrap;
+}
+
+.mult-pics-item-close {
+	position: absolute;
+	right: 0;
+	top: 0;
+	width: 20px;
+	height: 20px;
+}
+
+.pic-div-tips {
+	margin-top: 10px;
+	font-size: 14px;
+	color: #888888;
+	position: relative;
+	margin-bottom: 5px;
+	display: none;
+}
+
+.pic-bz-div {
+	float: left;
+	color: #888888;
+	font-size: 14px;
+	padding-bottom: 5px;
+}
+
+
+/*公章办案证明首页*/
+
+.bsxz-div {
+	position: relative;
+	font-size: 14px;
+	border: 1px solid #c9c9c9;
+	border-radius: 2.5px;
+	background: #FFFFFF;
+	height: 40px;
+	line-height: 40px;
+}
+
+.span-left {
+	position: absolute;
+	left: 10px;
+}
+
+.span-right {
+	position: absolute;
+	right: 30px;
+}
+
+.img-tips {
+	position: absolute;
+	top: 10px;
+	right: 5px;
+	width: 20px;
+	height: 20px;
+}
+
+.ydxz-div {
+	margin-top: 25px;
+}
+
+.img-ydxz {
+	float: left;
+	width: 20px;
+	height: 20px;
+}
+
+.ydzx-tip-div {
+	font-size: 14px;
+	line-height: 1.5;
+	color: #888888;
+}
+
+.wrapper-bazm {
+	display: none;
+	padding: 0 10px;
+}
+
+.bazm-tip {
+	padding-top: 20px;
+	line-height: 1.5;
+}
+
+.bazm-item {
+	font-size: 14px;
+	margin-top: 5px;
+}
+
+.gongan-picker {
+	float: left;
+	width: 68%;
+	box-sizing: border-box;
+}
+
+.textarea-li {
+	height: 130px;
+}
+
+.textarea-wrapper {
+	width: 100%;
+	background: #f5f5f5;
+	padding: 7px;
+	font-size: 14px;
+	line-height: 1.5;
+	box-sizing: border-box;
+	min-height: 120px;
+}
+
+.interval-line {
+	background-color: #F2F2F2;
+	height: 10px;
+}
+
+ul li {
+	list-style: none;
+}
+
+[v-cloak] {
+	display: none;
+}
+
+.progress {
+	margin-top: 100px;
+	margin: 0 auto;
+	height: 90px;
+	position: relative;
+	width: 100%;
+	background-color: white;
+}
+
+.line {
+	height: 30px;
+	border-bottom: 2px #ddd solid;
+	width: 75%;
+	margin: 0 auto;
+}
+
+.cicle {
+	width: 15px;
+	height: 15px;
+	background-color: #999;
+	border-radius: 50%;
+	color: white;
+	text-align: center;
+	line-height: 30px;
+	font-size: 0.8rem;
+}
+
+.cicle1 {
+	width: 15px;
+	height: 15px;
+	color: white;
+	background-color: #dfdfdf;
+	border-radius: 50%;
+	text-align: center;
+	line-height: 30px;
+	font-size: 0.8rem;
+}
+
+.cicle2 {
+	width: 15px;
+	height: 15px;
+	z-index: 9999;
+}
+
+.title {
+	font-size: 14px;
+	margin-top: 15px;
+	color: #333333;
+}
+
+.title1 {
+	font-size: 14px;
+	margin-top: 15px;
+	color: #333333;
+}
+
+.eachTableHead {
+	display: flex;
+	align-items: center;
+}
+
+.icon {
+	display: inline-block;
+	width: 20px;
+	height: 20px;
+	margin-right: 8px;
+}
+
+.progressBox {
+	z-index: 999;
+	position: absolute;
+	top: 25%;
+	width: 100%;
+}
+
+.progressBox1 {
+	z-index: 999;
+	display: flex;
+}
+
+.progressBox1>li {
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.info {
+	padding: 10px;
+	box-sizing: border-box;
+	margin: 0px 0px 57px 0px;
+	background-color: white;
+}
+
+.infolist {
+	height: 40px;
+	line-height: 40px;
+	display: flex;
+	border-bottom: 1px solid #F8F8F8;
+}
+
+.info_input {
+	font-size: 16px;
+	height: 40px;
+	line-height: 40px;
+}
+
+.item_input {
+	color: #333333;
+	margin-right: 10px;
+	display: inline-block;
+	width: 60%;
+	text-align: right;
+}
+
+.a {
+	color: #333;
+	width: 40%;
+}
+
+.footer {
+	margin-top: 30px;
+	height: 57px;
+	width: 100%;
+	position: fixed;
+	bottom: 0;
+	background-color: #fff;
+	display: flex;
+	justify-content: space-around;
+}
+
+.nextep-right {
+	width: 40%;
+	height: 45px;
+	border: 0px;
+	border-radius: 5px;
+	margin-bottom: 1.5%;
+	font-size: 16px;
+	outline: 0;
+	appearance: none;
+	background-color: #108ee9;
+	color: #fff;
+}
+
+.nextep-left {
+	width: 40%;
+	height: 45px;
+	border: 0px;
+	border-radius: 5px;
+	margin-bottom: 1.5%;
+	font-size: 16px;
+	outline: 0;
+	appearance: none;
+	background-color: #fff;
+	color: #2A8CF7;
+	border: 1px solid #2A8CF7;
+}
+
+.loaddiv {
+	background-color: #000000;
+	opacity: 0.6;
+	border-radius: 10px;
+	position: fixed;
+	left: 50%;
+	top: 50%;
+	width: 120px;
+	height: 120px;
+	margin-left: -60px;
+	margin-top: -60px;
+	text-align: center;
+}
+
+.loadimg {
+	background-color: #000000;
+	width: 60px;
+	height: 60px;
+	border-radius: 10px;
+	margin: 0 auto;
+	margin-top: 10px;
+	padding: 10px;
+}
+
+.loadtext {
+	background-color: #000000;
+	border-radius: 10px;
+	color: #fff;
+}
+
+.img {
+	margin-top: 5px;
+}
+
+.toptitle {
+	height: 35px;
+	background-color: #FCECED;
+	line-height: 35px;
+}
+
+.topspan {
+	color: #DF3C37;
+	margin-left: 15px;
+}
+
+.topdivwm {
+	height: 50px;
+	font-size: 18px;
+	background-color: #fff;
+}
+
+.toptitlespan {
+	color: #333;
+	width: 95%;
+	height: 45px;
+	border-bottom: 1px solid #f8f8f8;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	margin-left: 10px;
+}
+
+.sqrjbxxwm {
+	display: flex;
+	padding-bottom: 5px;
+}
+
+.sqrjbxxblue {
+	width: 7px;
+	height: 20px;
+	background-color: #2B89F7;
+	margin-top: 4px;
+	border-radius: 40px;
+}
+
+.sqrjbxxdiv {
+	color: #383838;
+	font-size: 18px;
+	margin-left: 10px;
+}
+
+textarea {
+	background-color: #f5f1f1;
+	outline: none;
+	resize: none;
+	border: none;
+	width: 100%;
+	height: 100%;
+	font-size: 14px;
+	padding: 6px 10px;
+	box-sizing: border-box;
+}

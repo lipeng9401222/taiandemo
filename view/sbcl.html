@@ -1,0 +1,367 @@
+<!doctype html>
+<html>
+
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1,maximum-scale=1, user-scalable=no">
+		<meta http-equiv="X-UA-Compatible" content="IE=edge">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="black">
+		<title>附件上传</title>
+		<link rel="stylesheet" href="../css/resource/mui.min.css" />
+		<link rel="stylesheet" href="../css/base.css" />
+		<script type="text/javascript" src="../js/jquery-3.2.1.min.js"></script>
+		<script src="http://isdapp.shandong.gov.cn/jmopen/jssdk/index.js"></script>
+		<script type="text/javascript" src="../js/service.js"></script>
+		<script type="text/javascript">
+			$(function() {
+				document.documentElement.style.fontSize = document.documentElement.clientWidth / 7.5 + "px";
+				window.addEventListener("resize", function() {
+					document.documentElement.style.fontSize = document.documentElement.clientWidth / 7.5 + "px";
+				});
+			});
+		</script>
+
+		<style>
+			* {
+				margin: 0;
+				padding: 0;
+			}
+			
+			ul li {
+				list-style: none;
+			}
+			
+			input {
+				background: none;
+				outline: none;
+				border: none;
+			}
+			
+			[v-cloak] {
+				display: none;
+			}
+			
+			.progress {
+				margin-top: 100px;
+				margin: 0 auto;
+				height: 80px;
+				position: relative;
+				width: 90%;
+			}
+			
+			.line {
+				height: 30px;
+				border-bottom: 2px #ddd solid;
+				width: 75%;
+				margin: 0 auto;
+			}
+			
+			.cicle {
+				width: 15px;
+				height: 15px;
+				background-color: #999;
+				border-radius: 50%;
+				color: white;
+				text-align: center;
+				line-height: 35px;
+				font-size: 0.8rem;
+			}
+			
+			.cicle1 {
+				width: 15px;
+				height: 15px;
+				color: white;
+				background-color: #dfdfdf;
+				border-radius: 50%;
+				text-align: center;
+				line-height: 35px;
+				font-size: 0.8rem;
+			}
+			
+			.cicle2 {
+				width: 15px;
+				height: 15px;
+				z-index: 9999;
+			}
+			
+			.title {
+				font-size: 14px;
+				margin-top: 15px;
+				color: black;
+			}
+			
+			.title1 {
+				font-size: 14px;
+				margin-top: 15px;
+				color: black;
+			}
+			
+			.eachTableHead {
+				display: flex;
+				align-items: center;
+			}
+			
+			.icon {
+				display: inline-block;
+				width: 20px;
+				height: 20px;
+				margin-right: 8px;
+			}
+			
+			.progressBox {
+				z-index: 999;
+				position: absolute;
+				top: 28%;
+				width: 100%;
+			}
+			
+			.progressBox1 {
+				z-index: 999;
+				display: flex;
+			}
+			
+			.progressBox1>li {
+				width: 100%;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+			}
+			
+			.info {
+				padding: 10px 0px;
+				box-sizing: border-box;
+				margin: 10px 0;
+			}
+			
+			.infolist {
+				height: 50px;
+				line-height: 50px;
+				background-color: white;
+				border-bottom: solid 1px #F7F7F7;
+				font-size: 16px;
+			}
+			
+			.infolist>input {
+				margin-right: 15px;
+				line-height: 50px;
+				float: right;
+				font-size: 16px;
+				text-align: right;
+			}
+			
+			.a {
+				color: #333333;
+				font-size: 16px;
+				margin-left: 15px;
+				margin-right: 5px;
+			}
+			
+			.tips {
+				color: #E72929;
+				font-size: 16px;
+				padding: 10px 15px;
+				box-sizing: border-box;
+				background-color: #f7f7f7;
+			}
+			
+			.footer {
+				margin-top: 30px;
+				height: 57px;
+				width: 100%;
+			}
+			
+			button {
+				width: 90%;
+				height: 45px;
+				border: 0px;
+				border-radius: 5px;
+				margin-bottom: 1.5%;
+				font-size: 16px;
+				outline: 0;
+				appearance: none;
+				background-color: #108ee9;
+				color: #fff;
+				/* margin-left: 5%; */
+			}
+			
+			.loaddiv {
+				background-color: #000000;
+				opacity: 0.6;
+				border-radius: 10px;
+				position: fixed;
+				left: 50%;
+				top: 60%;
+				width: 120px;
+				height: 120px;
+				margin-left: -60px;
+				margin-top: -60px;
+				text-align: center;
+			}
+			
+			.loadimg {
+				background-color: #000000;
+				width: 60px;
+				height: 60px;
+				border-radius: 10px;
+				margin: 0 auto;
+				margin-top: 10px;
+				padding: 10px;
+			}
+			
+			.loadtext {
+				background-color: #000000;
+				border-radius: 10px;
+				color: #fff;
+			}
+			
+			.necessary:before {
+				content: "*";
+				color: red;
+			}
+			
+			.fileParent {
+				position: relative;
+				font-size: 16px;
+				color: #118EE9;
+				margin-right: 15px;
+				line-height: 50px;
+				float: right;
+				font-size: 16px;
+				text-align: right;
+			}
+			
+			.uploadBtn {
+				font-size: 16px;
+				background-color: #F7FCFF;
+				color: #118EE9;
+				border: solid 1px #118EE9;
+				padding: 4px 9px;
+				border-radius: 3px;
+			}
+			
+			.fileUpload {
+				position: absolute;
+				top: 0;
+				left: 0;
+				bottom: 0;
+				right: 15px;
+				opacity: 0;
+				filter: alpha(opacity=0);
+			}
+			
+			.footer {
+				margin-top: 30px;
+				height: 57px;
+				width: 100%;
+				/* position: fixed;
+			bottom: 0; */
+				background-color: #fff;
+				display: flex;
+				justify-content: space-around;
+			}
+			
+			.nextep-right {
+				width: 40%;
+				height: 45px;
+				border: 0px;
+				border-radius: 5px;
+				margin-bottom: 1.5%;
+				font-size: 16px;
+				outline: 0;
+				appearance: none;
+				background-color: #108ee9;
+				color: #fff;
+				/* margin-left: 5%; */
+			}
+			
+			.nextep-left {
+				width: 40%;
+				height: 45px;
+				border: 0px;
+				border-radius: 5px;
+				margin-bottom: 1.5%;
+				font-size: 16px;
+				outline: 0;
+				appearance: none;
+				background-color: #fff;
+				color: #2A8CF7;
+				border: 1px solid #2A8CF7;
+				/* margin-left: 5%; */
+			}
+			
+			.nextep {
+				width: 30%;
+				height: 40px;
+				border: 0px;
+				border-radius: 5px;
+				margin-bottom: 1.5%;
+				font-size: 16px;
+				outline: 0;
+				appearance: none;
+				background-color: #fff;
+				color: #2A8CF7;
+				border: 1px solid #2A8CF7;
+			}
+		</style>
+	</head>
+
+	<body>
+		<div style="height: 40px; background-color: #FCECED;line-height: 40px;">
+			<span style="color: #DF3C37;margin-left: 15px;">带*为必填项，请根据实际情况进行填写</span>
+		</div>
+		<div class="wrapper-gdbscx-sbcl">
+			<div class="interval-line"></div>
+			<div class="body-jbxx" id="parent">
+				<ul class="upload-pic-ul2" v-for="mitem in mitems">
+					<li>
+						<div class="sbcx-subtitle-div">
+							<img :class="mitem.clazz" src="../image/must.png" />
+							<span style="margin-left: 15px;">{{mitem.name}}</span>
+							<div style="float: right;">
+								<a href="javascript:;" class="a-upload">
+									<input style="float: right;" class="input-file-fj" type="file" :id="mitem.inputid" onfocus="this.blur()" multiple="multiple" accept="image/*, application/*, text/*" />上传
+								</a>
+							</div>
+						</div>
+						<div class="pic-wrapper-div2" id="sqbg-wrapper">
+							<div class="pic-selected-wrapper">
+								<ul class="bottom-ul-sbcl">
+								</ul>
+							</div>
+							<ul class="mult-pics-ul" :id="mitem.picsParentId" :data-materialinfo="mitem.materialinfo">
+							</ul>
+						</div>
+					</li>
+				</ul>
+			</div>
+		</div>
+
+		<div class="footer" v-if='!show'>
+			<button class="nextep-right" id="submit">提交表单</button>
+		</div>
+
+		<div class="loaddiv">
+			<div class="loaddiv-child">
+				<img src="../image/loading.gif" class="loadimg"></img>
+				<p class="loadtext">上传中...</p>
+			</div>
+		</div>
+
+		<div id="loaddiv" style="display: none;">
+			<div class="loaddiv-child">
+				<img src="../image/loading.gif" class="loadimg"></img>
+				<p class="loadtext">提交中...</p>
+			</div>
+		</div>
+
+		<script type="text/javascript" src="../js/vue.min.js"></script>
+		<script src="../js/config.js"></script>
+		<script type="text/javascript" src="../js/mui.min.js"></script>
+		<script type="text/javascript" src="../js/utils.js"></script>
+		<script type="text/javascript" src="../js/sx.sbcl.controller.js"></script>
+		<script src="../js//jquery-3.2.1.min.js"></script>
+
+	</body>
+
+</html>

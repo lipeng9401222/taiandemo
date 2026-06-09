@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html>
+
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+		<meta http-equiv="X-UA-Compatible" content="ie=edge">
+		<meta name="format-detection" content="telephone=no">
+		<title>在线办理</title>
+		<link rel="stylesheet" type="text/css" href="../css/layer.css" />
+		<link rel="stylesheet" href="../css/mui.css" />
+		<link rel="stylesheet" href="../css/base.css" />
+	</head>
+
+	<body>
+		<div id="app" v-cloak>
+			<div>
+				<div class="toptitle">
+					<span class="topspan">带*为必填项，请根据实际情况进行填写</span>
+				</div>
+
+				<div class="topdivwm">
+					<span class="toptitlespan">{{title}}</span>
+				</div>
+
+				<div class="info">
+					<div class="sqrjbxxwm">
+						<div class="sqrjbxxblue">
+						</div>
+						<span class="sqrjbxxdiv">申请人基本信息</span>
+					</div>
+
+					<div class="infolist">
+						<div class="img">
+							<img src="../image/must.png" alt="">
+						</div>
+						<span class="a">电话</span>
+						<span class="item_input">{{mobile}}</span>
+					</div>
+					<div class="infolist">
+						<div class="img">
+							<img src="../image/must.png" alt="">
+						</div>
+						<span class="a">身份证号</span>
+						<span class="item_input">{{cardid}}</span>
+					</div>
+					<div class="infolist">
+						<div class="img">
+							<img src="../image/must.png" alt="">
+						</div>
+						<span class="a">性别</span>
+						<span class="item_input">{{sex}}</span>
+					</div>
+					<div class="infolist">
+						<div class="img">
+							<img src="../image/must.png" alt="">
+						</div>
+						<span class="a">姓名</span>
+						<span class="item_input grxx_xm">{{realname}}</span>
+					</div>
+					<div class="infolist">
+						<div class="img">
+							<img src="../image/must.png" alt="">
+						</div>
+						<span class="a">工程名称</span>
+						<input class="info_input item_input grxx_gcmc" type="text" placeholder="请输入">
+					</div>
+					<div class="infolist">
+						<div class="img">
+							<img src="../image/must.png" alt="">
+						</div>
+						<span class="a">工程地址</span>
+						<input class="info_input item_input grxx_lxdz" type="text" placeholder="请输入">
+					</div>
+				</div>
+				<div class="footer">
+					<!--<button class="nextep-left" @click="storage()">暂存表单</button>-->
+					<button class="nextep-right" @click='goNext()'>
+					下一步
+				</button>
+				</div>
+			</div>
+			<div id="loaddiv" style="display: block;">
+				<div class="loaddiv-child">
+					<img src="../image/loading.gif" class="loadimg"></img>
+					<p class="loadtext">数据加载中...</p>
+				</div>
+			</div>
+		</div>
+		<script src="../js/vue.min.js"></script>
+		<script src="../js/jquery-3.2.1.min.js"></script>
+		<script src="../js/layer.js"></script>
+		<script src="../js/config.js"></script>
+		<script src="http://isdapp.shandong.gov.cn/jmopen/jssdk/index.js"></script>
+		<script src="../js/mui.min.js"></script>
+		<script src="../js/utils.js"></script>
+		<script>
+			var app = new Vue({
+				el: '#app',
+				data: {
+					show: true,
+					title: '',
+					cardid: '',
+					realname: '',
+					mobile: '',
+					sex: '',
+					csny: '',
+					username: ''
+				},
+				mounted() {
+					
+				},
+				created() {
+					this.getStorage()
+					this.title = sessionStorage.getItem('item_name');
+					this.onGetUserInfo();
+					this.getFormid()
+				},
+				methods: {
+					onGetUserInfo() {
+						let that = this;
+						//获取登陆用户ticket
+						lightAppJssdk.user.getTicket({
+							success: function(data) { //成功回调
+								if(data == '未登录') {
+									that.onLoginApp();
+								} else {
+									var jsonData = JSON.parse(data);
+									if(jsonData.retcode == "000000") {
+										jsonData = JSON.parse(jsonData.data);
+										ticket = jsonData.ticket;
+										that.ticketgetuserinfo(ticket);
+									}
+								}
+							},
+							fail: function(data) { //错误返回
+								$('#loaddiv').hide();
+								layer.open({
+									content: '获取用户信息失败',
+									skin: 'msg',
+									time: 2.5
+								});
+							}
+						});
+					},
+					onLoginApp() {
+						let that = this;
+						lightAppJssdk.user.loginapp({
+							success: function(data) {
+								var dataObj = JSON.parse(data);
+								if(dataObj.retcode == '000000') { //登录成功
+									var dataValueObj = JSON.parse(dataObj.data);
+									that.ticketgetuserinfo(dataValueObj.ticket);
+								} else {
+									$('#loaddiv').hide();
+									layer.open({
+										content: data,
+										skin: 'msg',
+										time: 2.5
+									});
+								}
+							},
+							fail: function(data) {
+								$('#loaddiv').hide();
+								layer.open({
+									content: '登录失败',
+									skin: 'msg',
+									time: 2.5
+								});
+							}
+						});
+					},
+					ticketgetuserinfo(ticket) {
+						var that = this;
+						var paramData = {
+							ticket: ticket
+						};
+						lightAppJssdk.request.request({
+							url: 'http://isdapp.shandong.gov.cn/jmportal/interfaces/getUserByTicket.do',
+							data: paramData,
+							header: '',
+							dataType: 'json', //返回数据格式，默认json                
+							async: false, //同步设置                
+							success: (data) => { //成功回调
+								$('#loaddiv').hide();
+								console.log(JSON.stringify(data));
+								this.show = false;
+								if(data.member.isauth != '0') {
+									that.username = data.member.loginname
+									that.realname = encodeName(data.member.realname);
+									that.cardid = encodeSFZ(data.member.cardid);
+									that.mobile = encodeTel(data.member.mobile);
+									that.sex = parseInt(data.member.cardid.substr(16, 1)) % 2 == 1 ? "男" : '女';
+									//缓存用户信息
+									sessionStorage.setItem('username', data.member.loginname)
+									sessionStorage.setItem('item_realName', data.member.realname);
+									sessionStorage.setItem('item_sex', that.sex);
+									sessionStorage.setItem('item_idCard', data.member.cardid);
+									sessionStorage.setItem('item_mobilePhone', data.member.mobile);
+									sessionStorage.setItem('uuid', data.member.uuid);
+								} else {
+									layer.open({
+										content: '请先进行实名认证',
+										skin: 'msg',
+										time: 2.5
+									});
+									history.back();
+								}
+							},
+							fail: function(data) {
+								$('#loaddiv').hide();
+								layer.open({
+									content: '获取用户信息失败',
+									skin: 'msg',
+									time: 2.5
+								});
+							}
+						});
+					},
+					goNext() {
+						var gcmc = $('.grxx_gcmc').val();
+						var gcdz = $('.grxx_lxdz').val();
+						sessionStorage.setItem('grxx_gcmc', gcmc);
+						sessionStorage.setItem('grxx_lxdz', gcdz);
+						if(gcmc.length > 0 & gcdz.length > 0) {
+							//表单提交
+							$('.loadtext').text('提交中...');
+							$('#loaddiv').show();
+							var map = new Map();
+							map.set("GongChengMingChen", gcmc);
+							map.set("GongChengDiZhi", gcdz);
+							map.set("XingMing", sessionStorage.getItem('item_realName'));
+							map.set("LianXiDianHua", sessionStorage.getItem('item_mobilePhone'));
+							var paramData = {
+								"formId": sessionStorage.getItem('formId'),
+								"formData": JSON.stringify(strMapToObj(map))
+							};
+							$.ajax({
+								data: paramData,
+								type: "post",
+								url: submitFormDataUrl,
+								timeout: 50000, //超时时间设置，单位毫秒
+								async: true,
+								success: function(data) {
+									$('#loaddiv').hide();
+									var dataObj = data;
+									if(dataObj.success == true) {
+										sessionStorage.setItem('dataId', JSON.parse(data.params.data).dataId)
+										window.location.href = 'sbcl.html';
+									} else {
+										mui.alert(dataObj.message);
+									}
+								},
+								error: function(e) {
+									$('#loaddiv').hide();
+									mui.alert('表单提交失败，请检查网络！');
+								}
+							});
+						} else {
+							layer.open({
+								content: '请将内容填充完成',
+								skin: 'msg',
+								time: 2.5
+							});
+						}
+					},
+					//根据事项id查询表单信息（获取表单id）
+					getFormid() {
+						var requestTime = new Date().getTime() + "";
+						var sign = hex_md5('zbgpsx' + requestTime);
+						var data = {
+							"from": "2",
+							"key": "10a24e8dab28444c85f6c79c7e58cfb9",
+							"requestTime": requestTime,
+							"sign": sign,
+							"itemId": sessionStorage.getItem('item_itemId'),
+							"single": '1'
+						}
+						var param = {
+							param: JSON.stringify(data)
+						}
+
+						lightAppJssdk.request.request({
+							dataType: 'json',
+							type: 'post',
+							url: baseUrl,
+							data: param,
+							success: (res) => {
+								if(res.success == true) {
+									var res = JSON.parse(res.params.data);
+									sessionStorage.setItem('formId', res.formId);
+									sessionStorage.setItem('formName', res.formName);
+									//this.getFormlist(res.formId);
+								} else {
+									mui.alert(dataObj.message);
+								}
+							},
+							fail: function(data) {
+								mui.alert('获取表单失败，请检查网络！');
+							}
+						});
+					},
+					// 根据表单id获取表单ui选项
+					getFormlist(formId) {
+						var requestTime = new Date().getTime() + "";
+						var sign = hex_md5('zbgpsx' + requestTime);
+						var data = {
+							"from": "2",
+							"key": "72e9f19bd87242a99a5b12a65336c6f2",
+							"requestTime": requestTime,
+							"sign": sign,
+							"formId": formId
+						}
+						var param = {
+							param: JSON.stringify(data)
+						}
+
+						lightAppJssdk.request.request({
+							dataType: 'json',
+							type: 'post',
+							url: baseUrl,
+							data: param,
+							success: (res) => {
+								console.log(res.params.data)
+							}
+						});
+					},
+					// 暂存用户信息
+					storage() {
+						var gcmc = $('.grxx_gcmc').val();
+						var gcdz = $('.grxx_lxdz').val();
+						sessionStorage.setItem('grxx_gcmc', gcmc);
+						sessionStorage.setItem('grxx_lxdz', gcdz);
+						mui.alert('暂存成功！')
+					},
+					// 刚开始进来从缓存中拿用户上次填写的信息
+					getStorage() {
+						var gcmc = sessionStorage.getItem('grxx_gcmc');
+						var gcdz = sessionStorage.getItem('grxx_lxdz');
+						$('.grxx_gcmc').val(gcmc);
+						$('.grxx_lxdz').val(gcdz);
+					}
+				},
+			})
+		</script>
+	</body>
+
+</html>

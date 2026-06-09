@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+
+	<head>
+		<meta charset="UTF-8">
+		<title>受理条件</title>
+		<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no">
+		<style type="text/css">
+			* {
+				margin: 0px;
+				padding: 0px;
+			}
+			
+			#container {
+				margin: 20px 10px 20px 10px;
+				line-height: 35px;
+				text-indent: 2em;
+			}
+			
+			[v-cloak] {
+				display: none;
+			}
+		</style>
+	</head>
+
+	<body>
+		<div id="container" v-cloak>
+			<div v-for="item in condition">
+				<span>{{item.NAME}}</span>
+			</div>
+		</div>
+	</body>
+	<script type="text/javascript" src="../../js/utils.js"></script>
+	<script type="text/javascript" src="../../js/vue.min.js"></script>
+	<script type="text/javascript">
+		var condition = sessionStorage.getItem('condition')
+		condition = JSON.parse(condition)
+		console.log(condition)
+		var infor = new Vue({
+			el: '#container',
+			data: {
+				condition: condition
+			},
+		})
+	</script>
+
+</html>
