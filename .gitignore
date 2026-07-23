@@ -1,1 +1,7 @@
 tasrqaqzhjgptuavgk_old/
+
+# macOS 系统文件
+.DS_Store
+
+# 备份文件
+*.bak-*

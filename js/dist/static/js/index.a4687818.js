@@ -3559,6 +3559,12 @@
                                     ],
                                     1
                                   ),
+                                  t.isCzStation()
+                                    ? t.renderYhFields(
+                                        n.unnormal,
+                                        "false" == t.canedit
+                                      )
+                                    : t._e(),
                                 ]
                               ),
                             ]
@@ -3630,6 +3636,7 @@
               }),
               0
             ),
+            t.renderYhLevelPopup(),
           ],
           1
         );
@@ -3658,6 +3665,9 @@
                 "b3kBrAkl-jPji-O5BX-sWii-E1I6dT46",
               naireguid: y["a"].getExtraDataByKey("naireguid"),
               canedit: y["a"].getExtraDataByKey("canedit"),
+              czlx: y["a"].getExtraDataByKey("type") || "",
+              isuser: y["a"].getExtraDataByKey("isuser") || "",
+              yhaddress: y["a"].getExtraDataByKey("yhaddress") || "",
               checkSheetList: [],
               checkItemList: [],
               activeSheet: { nairename: "", rowguid: "" },
@@ -3673,6 +3683,9 @@
               dataOperations: [],
               stepName: null,
               base64list: [],
+              yhlevelList: [],
+              showYhLevelPicker: !1,
+              yhlevelTarget: null,
             };
           },
           computed: {},
@@ -3706,11 +3719,173 @@
               0 == Object.keys(this.activeSheet) &&
                 ((this.activeSheetIndex = 0), (this.activeSheet = e[0])),
               (this.checkSheetList = e),
+              this.isCzStation() && this.getYhLevelList(),
               this.getCheckItemList();
           },
           mounted: function () {},
           destroyed: function () {},
           methods: {
+            isCzStation: function () {
+              return (
+                "0" == this.isuser &&
+                ("02" == this.czlx || "03" == this.czlx)
+              );
+            },
+            getToday: function () {
+              var t = new Date(),
+                e = ("0" + (t.getMonth() + 1)).slice(-2),
+                i = ("0" + t.getDate()).slice(-2);
+              return "".concat(t.getFullYear(), "-").concat(e, "-").concat(i);
+            },
+            formatYhDate: function (t) {
+              return t ? String(t).slice(0, 10) : "";
+            },
+            getYhLevelList: function () {
+              var t = this;
+              common.UtilAjax({
+                url: "".concat(
+                  Config.serverUrl,
+                  "tarqwxcommonrest/getcodeitems_V6"
+                ),
+                data: {
+                  validatedata: "Rqdjbs",
+                  paras: { Codename: "巡检隐患等级" },
+                },
+                contentType: "application/json",
+                success: function (e) {
+                  if (e.ReturnInfo && 1 == e.ReturnInfo.code) {
+                    var i = (e.userArea && e.userArea.jsonList) || e.data || [];
+                    t.yhlevelList = i.map(function (t) {
+                      return { text: t.Itemtext, value: t.Itemvalue };
+                    });
+                  } else ejs.ui.toast(e.ReturnInfo.Description);
+                },
+                error: function () {},
+              });
+            },
+            openYhLevelPicker: function (t) {
+              "false" != this.canedit &&
+                ((this.yhlevelTarget = t), (this.showYhLevelPicker = !0));
+            },
+            selectYhLevel: function (t) {
+              this.yhlevelTarget &&
+                (this.$set(this.yhlevelTarget, "yhlevel", t.value),
+                this.$set(this.yhlevelTarget, "yhleveltext", t.text)),
+                (this.showYhLevelPicker = !1);
+            },
+            validateYhItem: function (t, e) {
+              return t.yhlevel
+                ? t.yhaddress
+                  ? t.yhsbtime
+                    ? t.yhzrrname
+                      ? !0
+                      : (e || ejs.ui.toast("请填写隐患责任人姓名"), !1)
+                    : (e || ejs.ui.toast("请选择隐患上报时间"), !1)
+                  : (e || ejs.ui.toast("请填写隐患位置地址"), !1)
+                : (e || ejs.ui.toast("请选择隐患等级"), !1);
+            },
+            renderYhFields: function (t, e) {
+              var i = this,
+                n = this.$createElement,
+                a = function (a, s, r, o) {
+                  var c = Object.assign({ placeholder: "请输入" }, o || {});
+                  return n("div", { staticClass: "em-edit-item" }, [
+                    n("div", [
+                      a,
+                      r
+                        ? n("span", { staticClass: "em-need" }, ["*"])
+                        : null,
+                    ]),
+                    n("van-field", {
+                      staticClass: "em-field",
+                      attrs: c,
+                      on:
+                        "yhleveltext" === s
+                          ? {
+                              click: function () {
+                                i.openYhLevelPicker(t);
+                              },
+                            }
+                          : {},
+                      model: {
+                        value: t[s],
+                        callback: function (e) {
+                          i.$set(t, s, e);
+                        },
+                      },
+                    }),
+                  ]);
+                };
+              return n("div", { staticClass: "em-yh-extra" }, [
+                a("隐患等级", "yhleveltext", !0, {
+                  readonly: !0,
+                  placeholder: "请选择",
+                }),
+                a("隐患位置地址", "yhaddress", !0, {
+                  readonly: !0,
+                  placeholder: "选择被检单位后自动带入",
+                }),
+                a("隐患上报时间", "yhsbtime", !0, {
+                  type: "date",
+                  readonly: e,
+                  placeholder: "请选择",
+                }),
+                a("隐患责任人姓名", "yhzrrname", !0, { readonly: e }),
+                a("整改期限", "zgqx", !1, {
+                  type: "date",
+                  readonly: e,
+                  placeholder: "请选择",
+                }),
+              ]);
+            },
+            renderYhLevelPopup: function () {
+              var t = this,
+                e = this.$createElement;
+              return e(
+                "van-popup",
+                {
+                  staticClass: "em-select-info",
+                  style: { maxHeight: "70%" },
+                  attrs: { position: "bottom" },
+                  model: {
+                    value: this.showYhLevelPicker,
+                    callback: function (e) {
+                      t.showYhLevelPicker = e;
+                    },
+                  },
+                },
+                [
+                  e(
+                    "div",
+                    {
+                      staticClass: "em-select-item",
+                      on: {
+                        click: function () {
+                          t.showYhLevelPicker = !1;
+                        },
+                      },
+                    },
+                    ["取消"]
+                  ),
+                ].concat(
+                  this.yhlevelList.map(function (i, n) {
+                    return e(
+                      "div",
+                      {
+                        key: n,
+                        staticClass: "em-select-item",
+                        on: {
+                          click: function () {
+                            t.selectYhLevel(i);
+                          },
+                        },
+                      },
+                      [i.text]
+                    );
+                  })
+                )
+              );
+            },
             previewImg: function (t) {
               console.log("fiel", t),
                 this.base64list.forEach(function (e, i) {
@@ -3893,6 +4068,15 @@
                                     fileList: [],
                                     describe: t.yhdescription,
                                     require: t.measures,
+                                    yhlevel: t.yhlevel || "",
+                                    yhleveltext:
+                                      t.yhleveltext || t.yhlevelTxt || "",
+                                    yhaddress: t.yhaddress || e.yhaddress || "",
+                                    yhsbtime: t.yhsbtime
+                                      ? e.formatYhDate(t.yhsbtime)
+                                      : e.getToday(),
+                                    yhzrrname: t.yhzrrname || "",
+                                    zgqx: e.formatYhDate(t.zgqx),
                                   },
                                   getimg: t.zgimages,
                                 },
@@ -3934,35 +4118,62 @@
                 });
             },
             haveSaveInfo: function () {
-              var t = this;
+              var t = this,
+                e = !1;
               (t.cansend = !0),
                 (t.havedone = 0),
                 (t.dataOperations = []),
-                t.checkItemList.forEach(function (e, i) {
-                  !0 === e.childlist[0].isNormal ||
-                  (!1 === e.childlist[0].isNormal &&
-                    e.childlist[0].unnormal.describe &&
-                    e.childlist[0].unnormal.require)
+                t.checkItemList.forEach(function (i, n) {
+                  var a = i.childlist[0],
+                    s = a.unnormal;
+                  !0 === a.isNormal ||
+                  (!1 === a.isNormal && s.describe && s.require)
                     ? t.havedone++
                     : (console.log(
-                        e.childlist[0].isNormal,
-                        e.childlist[0].unnormal.describe,
-                        e.childlist[0].unnormal.require,
-                        i
+                        a.isNormal,
+                        s.describe,
+                        s.require,
+                        n
                       ),
                       t.stepName || ejs.ui.toast("请填写完整信息"),
                       console.log(11111),
                       (t.cansend = !1)),
+                    !1 === a.isNormal &&
+                      t.isCzStation() &&
+                      !t.validateYhItem(s, e) &&
+                      ((t.cansend = !1), (e = !0)),
                     console.log(t.cansend, ""),
                     t.dataOperations.push({
-                      resultguid: e.resultguid,
-                      isyh: e.childlist[0].isNormal ? "0" : "1",
-                      yhdescription: e.childlist[0].isNormal
+                      resultguid: i.resultguid,
+                      isyh: a.isNormal ? "0" : "1",
+                      yhdescription: a.isNormal
                         ? ""
-                        : e.childlist[0].unnormal.describe,
-                      measures: e.childlist[0].isNormal
+                        : s.describe,
+                      measures: a.isNormal
                         ? ""
-                        : e.childlist[0].unnormal.require,
+                        : s.require,
+                      yhlevel:
+                        !1 === a.isNormal && t.isCzStation()
+                          ? s.yhlevel
+                          : "",
+                      yhleveltext:
+                        !1 === a.isNormal && t.isCzStation()
+                          ? s.yhleveltext
+                          : "",
+                      yhaddress:
+                        !1 === a.isNormal && t.isCzStation()
+                          ? s.yhaddress
+                          : "",
+                      yhsbtime:
+                        !1 === a.isNormal && t.isCzStation()
+                          ? s.yhsbtime
+                          : "",
+                      yhzrrname:
+                        !1 === a.isNormal && t.isCzStation()
+                          ? s.yhzrrname
+                          : "",
+                      zgqx:
+                        !1 === a.isNormal && t.isCzStation() ? s.zgqx : "",
                     });
                 });
             },
@@ -4020,6 +4231,16 @@
               var t = this;
               (this.stepName = null),
                 this.haveSaveInfo(),
+                this.dataOperations.forEach(function (e) {
+                  if (!t.isCzStation() || "1" != e.isyh) {
+                    delete e.yhlevel;
+                    delete e.yhleveltext;
+                    delete e.yhaddress;
+                    delete e.yhsbtime;
+                    delete e.yhzrrname;
+                    delete e.zgqx;
+                  }
+                }),
                 setTimeout(function () {
                   t.save();
                 }, 500);
@@ -4206,6 +4427,9 @@
                                     ],
                                     1
                                   ),
+                                  t.isCzStation()
+                                    ? t.renderYhFields(i)
+                                    : t._e(),
                                   e(
                                     "div",
                                     { staticClass: "em-edit-item" },
@@ -4363,6 +4587,7 @@
               }),
               0
             ),
+            t.renderYhLevelPopup(),
           ],
           1
         );
@@ -4468,6 +4693,9 @@
             rowguid:
               y["a"].getExtraDataByKey("rowguid") ||
               "PsY4EnQy-a8u0-lXSF-p1lt-Mce79blf",
+            czlx: y["a"].getExtraDataByKey("type") || "",
+            isuser: y["a"].getExtraDataByKey("isuser") || "",
+            yhaddress: y["a"].getExtraDataByKey("yhaddress") || "",
             userName: window.localStorage.getItem("Gas_UserName") || "admin",
             notCheckSheetList: [],
             current: [],
@@ -4483,6 +4711,9 @@
             activeNames: [],
             downIcon: i("ac7a"),
             upIcon: i("612d"),
+            yhlevelList: [],
+            showYhLevelPicker: !1,
+            yhlevelTarget: null,
           };
         },
         computed: {},
@@ -4510,10 +4741,165 @@
           localStorage.setItem("close", 0);
         },
         mounted: function () {
-          this.getList();
+          this.isCzStation() && this.getYhLevelList(), this.getList();
         },
         destroyed: function () {},
         methods: {
+          isCzStation: function () {
+            return (
+              "0" == this.isuser && ("02" == this.czlx || "03" == this.czlx)
+            );
+          },
+          getToday: function () {
+            var t = new Date(),
+              e = ("0" + (t.getMonth() + 1)).slice(-2),
+              i = ("0" + t.getDate()).slice(-2);
+            return "".concat(t.getFullYear(), "-").concat(e, "-").concat(i);
+          },
+          formatYhDate: function (t) {
+            return t ? String(t).slice(0, 10) : "";
+          },
+          getYhLevelList: function () {
+            var t = this;
+            common.UtilAjax({
+              url: "".concat(
+                Config.serverUrl,
+                "tarqwxcommonrest/getcodeitems_V6"
+              ),
+              data: {
+                validatedata: "Rqdjbs",
+                paras: { Codename: "巡检隐患等级" },
+              },
+              contentType: "application/json",
+              success: function (e) {
+                if (e.ReturnInfo && 1 == e.ReturnInfo.code) {
+                  var i = (e.userArea && e.userArea.jsonList) || e.data || [];
+                  t.yhlevelList = i.map(function (t) {
+                    return { text: t.Itemtext, value: t.Itemvalue };
+                  });
+                } else ejs.ui.toast(e.ReturnInfo.Description);
+              },
+              error: function () {},
+            });
+          },
+          openYhLevelPicker: function (t) {
+            (this.yhlevelTarget = t), (this.showYhLevelPicker = !0);
+          },
+          selectYhLevel: function (t) {
+            this.yhlevelTarget &&
+              (this.$set(this.yhlevelTarget, "yhlevel", t.value),
+              this.$set(this.yhlevelTarget, "yhleveltext", t.text)),
+              (this.showYhLevelPicker = !1);
+          },
+          validateYhItem: function (t, e) {
+            return t.yhlevel
+              ? t.yhaddress
+                ? t.yhsbtime
+                  ? t.yhzrrname
+                    ? !0
+                    : (e || ejs.ui.toast("请填写隐患责任人姓名"), !1)
+                  : (e || ejs.ui.toast("请选择隐患上报时间"), !1)
+                : (e || ejs.ui.toast("请填写隐患位置地址"), !1)
+              : (e || ejs.ui.toast("请选择隐患等级"), !1);
+          },
+          renderYhFields: function (t) {
+            var e = this,
+              i = this.$createElement,
+              n = function (n, a, s, r) {
+                var o = Object.assign({ placeholder: "请输入" }, r || {});
+                return i("div", { staticClass: "em-edit-item" }, [
+                  i("div", [
+                    n,
+                    s ? i("span", { staticClass: "em-need" }, ["*"]) : null,
+                  ]),
+                  i("van-field", {
+                    staticClass: "em-field",
+                    attrs: o,
+                    on:
+                      "yhleveltext" === a
+                        ? {
+                            click: function () {
+                              e.openYhLevelPicker(t);
+                            },
+                          }
+                        : {},
+                    model: {
+                      value: t[a],
+                      callback: function (i) {
+                        e.$set(t, a, i);
+                      },
+                    },
+                  }),
+                ]);
+              };
+            return i("div", { staticClass: "em-yh-extra" }, [
+              n("隐患等级", "yhleveltext", !0, {
+                readonly: !0,
+                placeholder: "请选择",
+              }),
+              n("隐患位置地址", "yhaddress", !0, {
+                readonly: !0,
+                placeholder: "选择被检单位后自动带入",
+              }),
+              n("隐患上报时间", "yhsbtime", !0, {
+                type: "date",
+                placeholder: "请选择",
+              }),
+              n("隐患责任人姓名", "yhzrrname", !0),
+              n("整改期限", "zgqx", !1, {
+                type: "date",
+                placeholder: "请选择",
+              }),
+            ]);
+          },
+          renderYhLevelPopup: function () {
+            var t = this,
+              e = this.$createElement;
+            return e(
+              "van-popup",
+              {
+                staticClass: "em-select-info",
+                style: { height: "70%" },
+                attrs: { position: "bottom" },
+                model: {
+                  value: this.showYhLevelPicker,
+                  callback: function (e) {
+                    t.showYhLevelPicker = e;
+                  },
+                },
+              },
+              [
+                e(
+                  "div",
+                  {
+                    staticClass: "em-select-item",
+                    on: {
+                      click: function () {
+                        t.showYhLevelPicker = !1;
+                      },
+                    },
+                  },
+                  ["取消"]
+                ),
+              ].concat(
+                this.yhlevelList.map(function (i, n) {
+                  return e(
+                    "div",
+                    {
+                      key: n,
+                      staticClass: "em-select-item",
+                      on: {
+                        click: function () {
+                          t.selectYhLevel(i);
+                        },
+                      },
+                    },
+                    [i.text]
+                  );
+                })
+              )
+            );
+          },
           previewImg: function (t) {
             console.log("fiel", t), ImagePreview([t.url]);
           },
@@ -4646,6 +5032,15 @@
                               resultguid: t.resultguid,
                               yhdescription: t.yhdescription,
                               measures: t.measures,
+                              yhlevel: t.yhlevel || "",
+                              yhleveltext:
+                                t.yhleveltext || t.yhlevelTxt || "",
+                              yhaddress: t.yhaddress || e.yhaddress || "",
+                              yhsbtime: t.yhsbtime
+                                ? e.formatYhDate(t.yhsbtime)
+                                : e.getToday(),
+                              yhzrrname: t.yhzrrname || "",
+                              zgqx: e.formatYhDate(t.zgqx),
                               getimg: t.zgimages,
                             }),
                             t.zgimages &&
@@ -4780,24 +5175,52 @@
             );
           },
           sendUp: function () {
-            var t = this;
+            var t = this,
+              e = !1;
             (t.allDone = !0),
               (t.paramsList = []),
               (t.detailList[t.currentNum] = t.current),
-              t.detailList.forEach(function (e, i) {
-                e.length > 0
-                  ? e.forEach(function (e) {
+              t.detailList.forEach(function (i, n) {
+                i.length > 0
+                  ? i.forEach(function (i) {
+                      t.isCzStation() &&
+                        1 == i.isyc &&
+                        !t.validateYhItem(i, e) &&
+                        ((t.allDone = !1), (e = !0)),
                       t.paramsList.push({
-                        resultguid: e.resultguid,
-                        isyh: e.isyc,
-                        yhdescription: e.yhdescription,
-                        measures: e.measures,
+                        resultguid: i.resultguid,
+                        isyh: i.isyc,
+                        yhdescription: i.yhdescription,
+                        measures: i.measures,
+                        yhlevel:
+                          1 == i.isyc && t.isCzStation() ? i.yhlevel : "",
+                        yhleveltext:
+                          1 == i.isyc && t.isCzStation()
+                            ? i.yhleveltext
+                            : "",
+                        yhaddress:
+                          1 == i.isyc && t.isCzStation() ? i.yhaddress : "",
+                        yhsbtime:
+                          1 == i.isyc && t.isCzStation() ? i.yhsbtime : "",
+                        yhzrrname:
+                          1 == i.isyc && t.isCzStation() ? i.yhzrrname : "",
+                        zgqx: 1 == i.isyc && t.isCzStation() ? i.zgqx : "",
                       }),
-                        ("" !== e.isyc &&
-                          (1 !== e.isyc || (e.yhdescription && e.measures))) ||
+                        ("" !== i.isyc &&
+                          (1 !== i.isyc || (i.yhdescription && i.measures))) ||
                           (t.allDone = !1);
                     })
                   : (t.allDone = !1);
+              }),
+              t.paramsList.forEach(function (i) {
+                if (!t.isCzStation() || 1 != i.isyh) {
+                  delete i.yhlevel;
+                  delete i.yhleveltext;
+                  delete i.yhaddress;
+                  delete i.yhsbtime;
+                  delete i.yhzrrname;
+                  delete i.zgqx;
+                }
               }),
               setTimeout(function () {
                 console.log(t.allDone, "alldone"),
@@ -4836,7 +5259,7 @@
                         },
                         error: function (t) {},
                       })
-                    : ejs.ui.toast("请填写完整信息");
+                    : e || ejs.ui.toast("请填写完整信息");
               }, 200);
           },
           startProcecss: function () {
@@ -6696,16 +7119,17 @@
             bjdwList: [],
             formList: [],
             base64list: [],
-            formData: {
-              executedobjectTxt: "",
-              tasktypeTxt: "",
-              qytypeTxt: "",
-              qytype: "",
-              tasktype: "",
-              czguid: "",
-              executedobject: "",
-              remark: "",
-            },
+              formData: {
+                executedobjectTxt: "",
+                tasktypeTxt: "",
+                qytypeTxt: "",
+                qytype: "",
+                tasktype: "",
+                czguid: "",
+                executedobject: "",
+                yhaddress: "",
+                remark: "",
+              },
             type: "1",
             signImg: "",
             beSignImg: "",
@@ -6822,6 +7246,9 @@
                   rowguid: this.rowGuid,
                   idx: e,
                   canedit: !0,
+                  type: this.czlx,
+                  isuser: this.isuser,
+                  yhaddress: this.formData.yhaddress || "",
                 },
                 useRouter: !0,
                 success: function (t) {},
@@ -6842,6 +7269,8 @@
                       (t.formData.executedobjectTxt = i.data.executedobject),
                       (t.formData.tasktypeTxt = i.data.tasktype || ""),
                       (t.formData.executedobject = i.data.qyguid),
+                      (t.formData.yhaddress =
+                        i.data.address || i.data.yhaddress || ""),
                       (t.fileList = i.pic.xcimages),
                       (t.isescalation = i.data.isescalation),
                       i.pic &&
@@ -6892,6 +7321,7 @@
                             text: t.name,
                             value: t.qyguid,
                             czguid: t.rowguid,
+                            address: t.address || "",
                           };
                         }))
                       : ejs.ui.toast(e.ReturnInfo.Description);
@@ -6969,6 +7399,7 @@
                   value: e.value,
                   name: t,
                   czguid: e.czguid || "",
+                  address: e.address || "",
                 };
               })),
                 (this.showPicker = !0);
@@ -6982,7 +7413,9 @@
               (this.formData[t.name] = t.value),
               (this.formData["".concat(t.name, "Txt")] = t.text),
               "qytype" == t.name && this.getExecutedobject(),
-              "executedobject" == t.name && (this.formData.czguid = t.czguid),
+              "executedobject" == t.name &&
+                ((this.formData.czguid = t.czguid),
+                (this.formData.yhaddress = t.address || "")),
               console.log(this.formData);
           },
           clearSign: function (t) {
@@ -7294,6 +7727,9 @@
                                             n.qyguid ||
                                             "",
                                           rectifytime: n.rectifytime,
+                                          type: n.czlx,
+                                          isuser: n.isuser,
+                                          yhaddress: n.formData.yhaddress || "",
                                         }
                                       );
                                   },
