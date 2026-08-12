@@ -1855,12 +1855,6 @@
       o = i.n(r),
       c = (i("3461"), i("ed08")),
       l = i("773f");
-    o.a.isDebugPanel &&
-      Object(l["a"])({
-        inject: "head",
-        src: "./lib/vconsole.min.js",
-        type: "js",
-      }),
       o.a.isTestPerformance &&
         Object(l["a"])({
           inject: "body",
@@ -3484,7 +3478,8 @@
                                         model: {
                                           value: n.unnormal.fileList,
                                           callback: function (e) {
-                                            t.$set(n.unnormal, "fileList", e);
+                                            t.$set(n.unnormal, "fileList", e),
+                                              t.$set(n.unnormal, "zgimages", e);
                                           },
                                           expression:
                                             "childItem.unnormal.fileList",
@@ -3559,7 +3554,7 @@
                                     ],
                                     1
                                   ),
-                                  t.isCzStation()
+                                  t.shouldShowYhFields(n.unnormal)
                                     ? t.renderYhFields(
                                         n.unnormal,
                                         "false" == t.canedit
@@ -3644,6 +3639,271 @@
       X = [],
       J = (i("20d6"), i("53ca")),
       Z = i("3107"),
+      stationCheckExtraData = function (t, e) {
+        var i = Array.isArray(t) ? t : [t];
+        for (var n = 0; n < i.length; n++) {
+          var a = y["a"].getExtraDataByKey(i[n]);
+          if (null != a && "" !== String(a)) return a;
+        }
+        return e;
+      },
+      stationCheckString = function (t) {
+        return null == t ? "" : String(t);
+      },
+      stationCheckAddress = function (t, e) {
+        var i = Array.isArray(t) ? t : [t],
+          n = [
+            "yhaddress",
+            "address",
+            "yhAddress",
+            "unitAddress",
+            "unitaddress",
+            "addr",
+            "qydz",
+            "qyaddress",
+            "qyAddress",
+          ];
+        for (var a = 0; a < i.length; a++) {
+          var s = i[a];
+          if (null == s) continue;
+          if ("string" === typeof s) {
+            if (s.trim()) return s.trim();
+            continue;
+          }
+          for (var r = 0; r < n.length; r++) {
+            var o = s[n[r]];
+            if (null != o && "" !== String(o).trim()) return String(o).trim();
+          }
+        }
+        return e || "";
+      },
+      stationCheckExtraAddress = function (t, e) {
+        return stationCheckAddress(
+          (Array.isArray(t) ? t : [t]).map(function (t) {
+            return y["a"].getExtraDataByKey(t);
+          }),
+          e
+        );
+      },
+      stationCheckStoredAddress = function (t, e) {
+        if (!t) return "";
+        try {
+          var i = window.localStorage.getItem(
+            "stationCheckYhAddress_".concat(String(t))
+          );
+          if (!i) return "";
+          var n = JSON.parse(i),
+            a = "string" === typeof n ? n : n && (n.address || n.yhaddress);
+          return null == a ? "" : String(a).trim();
+        } catch (a) {
+          console.warn("[场站检查][地址缓存][读取失败]", {
+            key: "stationCheckYhAddress_".concat(String(t)),
+            error: a,
+          });
+          return "";
+        }
+      },
+      stationCheckStoredUnitAddress = function (t) {
+        if (!t) return "";
+        try {
+          return (
+            window.localStorage.getItem(
+              "stationCheckUnitAddress_".concat(String(t))
+            ) || ""
+          ).trim();
+        } catch (e) {
+          console.warn("[场站检查][地址缓存][单位读取失败]", {
+            key: "stationCheckUnitAddress_".concat(String(t)),
+            error: e,
+          });
+          return "";
+        }
+      },
+      stationCheckStoreAddress = function (t, e, i) {
+        if (!e) return;
+        try {
+          if (t)
+            window.localStorage.setItem(
+              "stationCheckYhAddress_".concat(String(t)),
+              JSON.stringify({
+                address: String(e),
+                qyguid: i || "",
+                updatedAt: new Date().getTime(),
+              })
+            );
+          if (i)
+            window.localStorage.setItem(
+              "stationCheckUnitAddress_".concat(String(i)),
+              String(e)
+            );
+          console.log("[场站检查][地址缓存][写入]", {
+            rowguid: t,
+            qyguid: i || "",
+            address: String(e),
+          });
+        } catch (n) {
+          console.error("[场站检查][地址缓存][写入失败]", {
+            rowguid: t,
+            qyguid: i || "",
+            address: String(e),
+            error: n,
+          });
+        }
+      },
+      stationCheckPageAddress = function () {
+        var t = stationCheckExtraData("rowguid", ""),
+          e = stationCheckExtraData(["qyguid", "executedobject"], "");
+        return stationCheckAddress(
+          [
+            stationCheckExtraAddress([
+              "yhaddress",
+              "address",
+              "yhAddress",
+              "unitAddress",
+              "unitaddress",
+              "addr",
+              "qydz",
+              "qyaddress",
+              "qyAddress",
+            ]),
+            stationCheckStoredAddress(t, e),
+            stationCheckStoredUnitAddress(e),
+          ],
+          ""
+        );
+      },
+      stationCheckIsStationType = function (t) {
+        return ["01", "02", "03"].indexOf(String(t)) > -1;
+      },
+      stationCheckIsStationPage = function (t, e, i) {
+        return (
+          ("0" === String(e) && stationCheckIsStationType(t)) ||
+          ("1" !== String(e) &&
+            ["station", "1", "true"].indexOf(String(i).toLowerCase()) > -1)
+        );
+      },
+      stationCheckLogValue = function (t) {
+        var e = t;
+        try {
+          e = JSON.parse(
+            JSON.stringify(t, function (t, e) {
+              return /^(base64|content|file|fileresult)$/i.test(t)
+                ? "[已省略]"
+                : "string" === typeof e && e.length > 1024
+                ? e.slice(0, 512) + "...[已截断]"
+                : e;
+            })
+          );
+        } catch (i) {
+          e = { type: typeof t, message: "日志对象无法序列化" };
+        }
+        return e;
+      },
+      stationCheckApiLog = function (t, e, i) {
+        var n = "[场站检查][" + t + "][" + e + "]";
+        "失败" === t
+          ? console.error(n, stationCheckLogValue(i))
+          : console.log(n, stationCheckLogValue(i));
+      },
+      stationCheckOperationSummary = function (t) {
+        var e = t && t.paras && t.paras.operations;
+        return (Array.isArray(e) ? e : []).map(function (t) {
+          t = t || {};
+          return {
+            resultguid: t.resultguid,
+            isyh: t.isyh,
+            fields: {
+              yhlevel: !!t.yhlevel,
+              yhleveltext: !!t.yhleveltext,
+              yhaddress: !!t.yhaddress,
+              yhsbtime: !!t.yhsbtime,
+              yhzrrname: !!t.yhzrrname,
+              zgqx: !!t.zgqx,
+            },
+          };
+        });
+      },
+      stationCheckOperationFields = function (t) {
+        var e = t && t.paras && t.paras.operations;
+        return (Array.isArray(e) ? e : []).map(function (t) {
+          t = t || {};
+          return {
+            resultguid: t.resultguid,
+            isyh: t.isyh,
+            yhlevel: t.yhlevel || "",
+            yhleveltext: t.yhleveltext || "",
+            yhaddress: t.yhaddress || "",
+            yhsbtime: t.yhsbtime || "",
+            yhzrrname: t.yhzrrname || "",
+            zgqx: t.zgqx || "",
+            description: t.yhdescription || "",
+            measures: t.measures || "",
+          };
+        });
+      },
+      stationCheckDetailSummary = function (t) {
+        return (Array.isArray(t) ? t : []).map(function (t) {
+          var e =
+            (t && t.childlist && t.childlist[0] && t.childlist[0].unnormal) ||
+            t ||
+            {};
+          return {
+            resultguid: t && (t.resultguid || t.guid),
+            name: t && (t.name || t.optionname),
+            yhlevel: e.yhlevel || "",
+            yhleveltext: e.yhleveltext || "",
+            yhaddress: e.yhaddress || "",
+            yhsbtime: e.yhsbtime || "",
+            yhzrrname: e.yhzrrname || "",
+            zgqx: e.zgqx || "",
+            imageCount: Array.isArray(e.fileList)
+              ? e.fileList.length
+              : Array.isArray(e.zgimages)
+              ? e.zgimages.length
+              : 0,
+          };
+        });
+      },
+      stationCheckImageSummary = function (t) {
+        return (Array.isArray(t) ? t : []).map(function (t) {
+          var e = t || {};
+          return {
+            attachguid: e.attachguid || e.AttachGuid || e.guid || "",
+            url: e.url || e.imgurl || e.AttachUrl || "",
+            status: e.status || "",
+          };
+        });
+      },
+      stationCheckAjax = function (t, e) {
+        var i = e.url,
+          n = e.success,
+          a = e.error,
+          s = e.complete,
+          r = { url: i, data: e.data };
+        "updateresult" === t &&
+          ((r.operationCount = stationCheckOperationSummary(e.data).length),
+          (r.operations = stationCheckOperationSummary(e.data)),
+          (r.operationFields = stationCheckOperationFields(e.data)));
+        return (
+          stationCheckApiLog("请求", t, r),
+          (e.success = function (e) {
+            return (
+              stationCheckApiLog("响应", t, e),
+              n && n.apply(this, arguments)
+            );
+          }),
+          (e.error = function (e) {
+            return (
+              stationCheckApiLog("失败", t, e),
+              a && a.apply(this, arguments)
+            );
+          }),
+          (e.complete = function (e) {
+            return s && s.apply(this, arguments);
+          }),
+          common.UtilAjax(e)
+        );
+      },
       K =
         (i("fd1e"),
         {
@@ -3665,9 +3925,18 @@
                 "b3kBrAkl-jPji-O5BX-sWii-E1I6dT46",
               naireguid: y["a"].getExtraDataByKey("naireguid"),
               canedit: y["a"].getExtraDataByKey("canedit"),
-              czlx: y["a"].getExtraDataByKey("type") || "",
-              isuser: y["a"].getExtraDataByKey("isuser") || "",
-              yhaddress: y["a"].getExtraDataByKey("yhaddress") || "",
+              czlx: stationCheckString(
+                stationCheckExtraData(["type", "czlx", "stationType"])
+              ),
+              isuser: stationCheckString(
+                stationCheckExtraData(["isuser", "userType", "isUser"])
+              ),
+              yhaddress: stationCheckPageAddress(),
+              checkscene: stationCheckExtraData([
+                "checkscene",
+                "checkScene",
+                "stationCheckPage",
+              ]),
               checkSheetList: [],
               checkItemList: [],
               activeSheet: { nairename: "", rowguid: "" },
@@ -3704,6 +3973,15 @@
           },
           created: function () {
             var t = this;
+            this.rememberYhAddress(),
+            stationCheckApiLog("入口", "checksheet_add", {
+              type: this.czlx,
+              isuser: this.isuser,
+              checkscene: this.checkscene,
+              yhaddress: this.yhaddress,
+              stationType: stationCheckIsStationType(this.czlx),
+              fieldsEnabled: this.isCzStation(),
+            }),
             console.log(
               "canedit",
               this.canedit,
@@ -3726,10 +4004,101 @@
           destroyed: function () {},
           methods: {
             isCzStation: function () {
-              return (
-                "0" == this.isuser &&
-                ("02" == this.czlx || "03" == this.czlx)
+              return stationCheckIsStationPage(
+                this.czlx,
+                this.isuser,
+                this.checkscene
               );
+            },
+            shouldShowYhFields: function () {
+              return this.isCzStation();
+            },
+            rememberYhAddress: function (t) {
+              var e = stationCheckExtraData(
+                  ["qyguid", "executedobject"],
+                  ""
+                ),
+                n = stationCheckAddress(t, ""),
+                a = this.yhaddress || "",
+                s = stationCheckStoredAddress(this.rowguid),
+                r = stationCheckStoredUnitAddress(e),
+                i = stationCheckAddress(
+                  [n, a, s, r],
+                  ""
+                );
+              return (
+                i &&
+                  ((this.yhaddress = i),
+                  stationCheckStoreAddress(this.rowguid, i, e)),
+                stationCheckApiLog("地址", "checksheet_add", {
+                  rowguid: this.rowguid,
+                  qyguid: e,
+                  yhaddress: i,
+                  candidates: {
+                    detail: n,
+                    page: a,
+                    taskCache: s,
+                    unitCache: r,
+                  },
+                }),
+                i
+              );
+            },
+            normalizeImageList: function (t) {
+              var e = (Config.preUrl || Config.serverUrl || "").replace(
+                /\/+$/,
+                ""
+              );
+              return (Array.isArray(t) ? t : []).map(function (t) {
+                var i = t || {},
+                  n = i.url || i.imgurl || i.AttachUrl || "",
+                  a = i.content || "",
+                  s = n || a,
+                  r = i.attachguid || i.AttachGuid || i.guid || "";
+                return (
+                  s &&
+                    0 !== s.indexOf("data:") &&
+                    0 !== s.indexOf("blob:") &&
+                    !/^(https?:)?\/\//i.test(s) &&
+                    e &&
+                    (function () {
+                      var t = s.replace(/^\/+/, "").replace(/^\.\//, ""),
+                        i = e.replace(/^\.\//, "");
+                      s =
+                        t === i || 0 === t.indexOf(i + "/")
+                          ? 0 === e.indexOf("./")
+                            ? "./" + t
+                            : e + t.slice(i.length)
+                          : e + ("/" === s.charAt(0) ? s : "/" + t);
+                    })(),
+                  Object.assign({}, i, {
+                    attachguid: r,
+                    AttachGuid: i.AttachGuid || r,
+                    guid: r,
+                    url: s,
+                    content: a || s,
+                    isImage: !0,
+                  })
+                );
+              });
+            },
+            normalizeUploadedImage: function (t, e, i) {
+              var n = t || {},
+                a = n.AttachGuid || n.attachguid || n.guid || "",
+                s =
+                  n.AttachUrl || n.attachurl || n.imgurl || n.url || "";
+              return this.normalizeImageList([
+                Object.assign({}, e || {}, {
+                  status: "success",
+                  attachguid: a,
+                  AttachGuid: a,
+                  guid: a,
+                  AttachUrl: s,
+                  content: i || "",
+                  url: s,
+                  isImage: !0,
+                }),
+              ])[0];
             },
             getToday: function () {
               var t = new Date(),
@@ -3738,11 +4107,63 @@
               return "".concat(t.getFullYear(), "-").concat(e, "-").concat(i);
             },
             formatYhDate: function (t) {
-              return t ? String(t).slice(0, 10) : "";
+              return t ? String(t).replace(/\//g, "-").slice(0, 10) : "";
+            },
+            getYhLevelText: function (t, e) {
+              var i = String(t || ""),
+                n = e ? String(e) : "";
+              if (n && n !== i) return e;
+              for (var a = this.yhlevelList || [], s = 0; s < a.length; s++)
+                if (String(a[s].value) === i) return a[s].text;
+              return e || t || "";
+            },
+            normalizeYhFields: function (t) {
+              var e = t || {},
+                i = e.yhlevel || e.yhLevel || "",
+                n = e.yhleveltext || e.yhlevelTxt || e.yhLevelText || "";
+              return {
+                yhlevel: i,
+                yhleveltext: this.getYhLevelText(i, n),
+                yhaddress: stationCheckAddress(
+                  [e, this.yhaddress],
+                  ""
+                ),
+                yhsbtime:
+                  this.formatYhDate(e.yhsbtime || e.yhreporttime) ||
+                  this.getToday(),
+                yhzrrname: e.yhzrrname || e.yhzrrName || "",
+                zgqx: this.formatYhDate(e.zgqx || e.zhenggaiqixian),
+              };
+            },
+            prepareYhItem: function (t) {
+              return (
+                t.yhaddress ||
+                  !this.yhaddress ||
+                  this.$set(t, "yhaddress", this.yhaddress),
+                t.yhsbtime || this.$set(t, "yhsbtime", this.getToday()),
+                t
+              );
+            },
+            refreshYhLevelText: function () {
+              var t = this;
+              (this.checkItemList || []).forEach(function (e) {
+                var i = e.childlist && e.childlist[0];
+                i &&
+                  i.unnormal &&
+                  i.unnormal.yhlevel &&
+                  t.$set(
+                    i.unnormal,
+                    "yhleveltext",
+                    t.getYhLevelText(
+                      i.unnormal.yhlevel,
+                      i.unnormal.yhleveltext
+                    )
+                  );
+              });
             },
             getYhLevelList: function () {
               var t = this;
-              common.UtilAjax({
+              stationCheckAjax("getcodeitems_V6", {
                 url: "".concat(
                   Config.serverUrl,
                   "tarqwxcommonrest/getcodeitems_V6"
@@ -3757,7 +4178,8 @@
                     var i = (e.userArea && e.userArea.jsonList) || e.data || [];
                     t.yhlevelList = i.map(function (t) {
                       return { text: t.Itemtext, value: t.Itemvalue };
-                    });
+                    }),
+                      t.refreshYhLevelText();
                   } else ejs.ui.toast(e.ReturnInfo.Description);
                 },
                 error: function () {},
@@ -3887,11 +4309,13 @@
               );
             },
             previewImg: function (t) {
-              console.log("fiel", t),
+              console.log("现场图片预览", {
+                url: t && t.url,
+                attachguid: t && (t.attachguid || t.AttachGuid || t.guid),
+              }),
                 this.base64list.forEach(function (e, i) {
                   e.url, t.url;
                 }),
-                console.log("fiel", t),
                 Object(Z["a"])([t.url]);
             },
             changeSelect: function (t) {
@@ -3928,24 +4352,87 @@
             toggleSelect: function () {
               this.canedit && (this.isSelectActive = !this.isSelectActive);
             },
+            prepareUploadImage: function (t) {
+              var e = t && t.file,
+                i = (t && t.content) || "";
+              return e
+                ? new Promise(function (t) {
+                    var n = !1,
+                      a = setTimeout(function () {
+                        s(null, "图片定位或水印处理超时，改为上传原图");
+                      }, 5e3),
+                      s = function (s, o) {
+                        n ||
+                          ((n = !0),
+                          clearTimeout(a),
+                          o && console.warn("现场图片预处理降级", o),
+                          t(
+                            s && s.fileresult
+                              ? s
+                              : { fileresult: e, base64: i }
+                          ));
+                      };
+                    try {
+                      Object(D["a"])(e, e.name || "image.jpg").then(
+                        function (t) {
+                          s(t);
+                        },
+                        function (t) {
+                          s(null, t || "图片预处理失败");
+                        }
+                      );
+                    } catch (o) {
+                      s(null, o);
+                    }
+                  })
+                : Promise.reject(new Error("未获取到待上传图片"));
+            },
             beforeRead: function (t) {
-              return (
-                !(
-                  t.type.indexOf("VIDEO") > -1 ||
-                  t.type.indexOf("video") > -1 ||
-                  t.type.indexOf("HEVC") > -1 ||
-                  t.type.indexOf("hevc") > -1 ||
-                  t.type.indexOf("MP4") > -1 ||
-                  t.type.indexOf("mp4") > -1
-                ) || (ejs.ui.toast("附件上传不支持视频文件！"), !1)
-              );
+              var e = t && t.type ? String(t.type).toLowerCase() : "",
+                i = t && t.name ? String(t.name).toLowerCase() : "";
+              return e.indexOf("video") > -1 ||
+                e.indexOf("hevc") > -1 ||
+                e.indexOf("mp4") > -1 ||
+                e.indexOf("quicktime") > -1 ||
+                i.indexOf(".hevc") > -1 ||
+                i.indexOf(".mp4") > -1 ||
+                i.indexOf(".mov") > -1
+                ? (ejs.ui.toast("附件上传不支持视频文件！"), !1)
+                : !0;
             },
             afterRead: function (t, e) {
               var i = this;
-              console.log("detail", e, checkItemList),
+              if (!t || !t.file || !e || !e.name)
+                return void ejs.ui.toast("未获取到图片或检查项信息，请重新选择");
+              var n = String(e.name),
+                a = null != e.index ? Number(e.index) : -1;
+              a = isFinite(a) && a >= 0 ? a : -1;
+              (t.status = "uploading"),
+                (t.message = "上传中..."),
+                console.log("现场图片开始处理", n),
                 ejs.ui.showWaiting("上传中..."),
-                Object(D["a"])(t.file, t.file.name).then(function (n) {
-                  y["a"].upload({
+                i
+                  .prepareUploadImage(t)
+                  .then(function (s) {
+                    console.log("现场图片开始上传", n),
+                      stationCheckApiLog("请求", "uploadfile", {
+                        url: "".concat(
+                          Config.serverUrl,
+                          "tarqwxcommonrest/uploadfile"
+                        ),
+                        fileMeta: {
+                          name: t.file.name,
+                          index: a,
+                          resultguid: n,
+                        },
+                        params: {
+                          loginid: i.userName,
+                          attachsource: "yhcommonfile",
+                          clienttag: "yhcommonfile",
+                          cliengguid: n,
+                        },
+                      }),
+                      y["a"].upload({
                     url: "".concat(
                       Config.serverUrl,
                       "tarqwxcommonrest/uploadfile"
@@ -3955,62 +4442,145 @@
                         loginid: i.userName,
                         attachsource: "yhcommonfile",
                         clienttag: "yhcommonfile",
-                        cliengguid: e.name,
+                        cliengguid: n,
                       }),
                     },
-                    files: [{ name: t.file.name, file: n.fileresult }],
+                    files: [{ name: t.file.name, file: s.fileresult }],
                     beforeSend: function () {},
-                    success: function (i) {
+                    success: function (r) {
+                      stationCheckApiLog("响应", "uploadfile", {
+                        fileMeta: {
+                          name: t.file.name,
+                          index: a,
+                          resultguid: n,
+                        },
+                        response: r,
+                      }),
                       ejs.ui.closeWaiting({
                         success: function (t) {},
                         error: function (t) {},
                       }),
-                        i &&
-                          i.ReturnInfo &&
-                          "1" === i.ReturnInfo.code &&
-                          ((t = n.fileresult),
-                          (t.status = "success"),
-                          (t.attachguid = i.data[0].AttachGuid),
-                          (t.content = n.base64),
-                          (t.url = i.data[0].AttachUrl),
-                          (t.isImage = !0),
-                          (t.guid = i.data[0].AttachUrl),
-                          _this.checkItemList.forEach(function (i) {
-                            i.resultguid == e.name &&
-                              (alert(567),
-                              _this.$nextTick(function () {
-                                i.childlist[0].unnormal.fileList.push(t);
-                              }));
-                          }));
+                        r &&
+                        r.ReturnInfo &&
+                        "1" === String(r.ReturnInfo.code) &&
+                        r.data &&
+                        r.data[0]
+                          ? ((t = i.normalizeUploadedImage(
+                              r.data[0],
+                              s.fileresult,
+                              s.base64
+                            )),
+                            i.checkItemList.forEach(function (e) {
+                              if (String(e.resultguid) !== n) return;
+                              var s =
+                                  e.childlist &&
+                                  e.childlist[0] &&
+                                  e.childlist[0].unnormal,
+                                r = s && Array.isArray(s.fileList)
+                                  ? s.fileList
+                                  : [];
+                              a < 0 && (a = r.length),
+                                a >= r.length ? r.push(t) : i.$set(r, a, t),
+                                s &&
+                                  (i.$set(s, "fileList", r),
+                                  i.$set(s, "zgimages", r),
+                                  i.$set(e, "imgList", r),
+                                  i.$set(e, "getimg", r));
+                            }),
+                            stationCheckApiLog("绑定", "uploadfile", {
+                              page: "checksheet_add",
+                              resultguid: n,
+                              index: a,
+                              attachguid:
+                                t &&
+                                (t.attachguid || t.AttachGuid || t.guid),
+                              imageCount: i.checkItemList.reduce(function (
+                                t,
+                                e
+                              ) {
+                                var i =
+                                  e.childlist &&
+                                  e.childlist[0] &&
+                                  e.childlist[0].unnormal;
+                                return (
+                                  t +
+                                  (i && Array.isArray(i.fileList)
+                                    ? i.fileList.length
+                                    : 0)
+                                );
+                              }, 0),
+                            }))
+                          : ((t.status = "failed"),
+                            (t.message = "上传失败，请重试"),
+                            console.error("现场图片上传返回失败", {
+                              resultguid: n,
+                              index: a,
+                              description:
+                                r &&
+                                r.ReturnInfo &&
+                                r.ReturnInfo.Description,
+                            }),
+                            ejs.ui.toast(
+                              (r &&
+                                r.ReturnInfo &&
+                                r.ReturnInfo.Description) ||
+                                "图片上传失败，请重试"
+                            ));
                     },
-                    error: function () {
+                    error: function (e) {
+                      stationCheckApiLog("失败", "uploadfile", {
+                        fileMeta: {
+                          name: t.file.name,
+                          index: a,
+                          resultguid: n,
+                        },
+                        error: e,
+                      }),
                       ejs.ui.closeWaiting({
-                        success: function (t) {},
-                        error: function (t) {},
-                      });
+                        success: function (e) {},
+                        error: function (e) {},
+                      }),
+                        (t.status = "failed"),
+                        (t.message = "上传失败，请重试"),
+                        console.error("现场图片上传请求失败", e),
+                        ejs.ui.toast("图片上传失败，请重试");
                     },
                   });
-                });
+                  })
+                  .catch(function (e) {
+                    ejs.ui.closeWaiting({
+                      success: function (t) {},
+                      error: function (t) {},
+                    }),
+                      (t.status = "failed"),
+                      (t.message = "图片处理失败，请重试"),
+                      console.error("现场图片处理失败", e),
+                      ejs.ui.toast("图片处理失败，请重试");
+                  });
             },
             deleteFile: function (t, e) {
+              var i = t && (t.attachguid || t.AttachGuid || t.guid);
+              if (!i) return !0;
               return (
-                console.log(t, e, "detail"),
-                common
-                  .UtilAjax({
+                console.log("现场图片删除", {
+                  attachguid: i,
+                  resultguid: e && e.name,
+                }),
+                stationCheckAjax("deleteattach", {
                     url: "".concat(
                       Config.serverUrl,
                       "tarqwxcommonrest/deleteattach"
                     ),
                     data: {
                       validatedata: "Rqdjbs",
-                      paras: { attachguid: t.attachguid },
+                      paras: { attachguid: i },
                     },
                     contentType: "application/json",
                   })
                   .then(function (t) {
                     t &&
                       t.ReturnInfo &&
-                      "1" === t.ReturnInfo.code &&
+                      "1" === String(t.ReturnInfo.code) &&
                       ejs.ui.toast("删除成功");
                   })
                   .catch(function (t) {
@@ -4022,7 +4592,7 @@
             getCheckItemList: function () {
               var t = this;
               ejs.ui.showWaiting(),
-                common.UtilAjax({
+                stationCheckAjax("getnairelist", {
                   url: "".concat(
                     Config.serverUrl,
                     "tarqwxyjgrest1/getnairelist"
@@ -4032,7 +4602,10 @@
                   success: function (e) {
                     e.ReturnInfo && e.ReturnInfo.code && 1 == e.ReturnInfo.code
                       ? ((t.checkSheetList = e.data),
-                        (t.activeSheet = e.data[t.activeSheetIndex] || []))
+                        (t.activeSheet = e.data[t.activeSheetIndex] || []),
+                        t.isCzStation() &&
+                          0 === t.yhlevelList.length &&
+                          t.getYhLevelList())
                       : ejs.ui.toast(e.ReturnInfo.Description);
                   },
                   error: function () {},
@@ -4041,7 +4614,7 @@
             getDetail: function (t) {
               var e = this;
               (e.checkItemList = []),
-                common.UtilAjax({
+                stationCheckAjax("getnairedetail", {
                   url: "".concat(
                     Config.serverUrl,
                     "tarqwxyjgrest1/getnairedetail"
@@ -4050,14 +4623,17 @@
                   contentType: "application/json",
                   success: function (t) {
                     t.ReturnInfo && t.ReturnInfo.code && 1 == t.ReturnInfo.code
-                      ? (t.data.forEach(function (t, i) {
+                      ? (e.rememberYhAddress(t.data),
+                        t.data.forEach(function (t, i) {
+                          var n = e.normalizeImageList(t.zgimages),
+                            a = e.normalizeYhFields(t);
                           e.activeNames.push(i),
                             e.checkItemList.push({
                               name: t.optionname,
                               resultguid: t.resultguid,
                               checkitemguid: t.checkitemguid,
                               type: t.type + "类",
-                              imgList: t.zgimages,
+                              imgList: n,
                               childlist: [
                                 {
                                   checkcontent: t.optioncontent,
@@ -4065,20 +4641,18 @@
                                   isNormal: "" === t.isyc ? null : 0 == t.isyc,
                                   normal: { fileList: [], tip: "" },
                                   unnormal: {
-                                    fileList: [],
+                                    fileList: n,
+                                    zgimages: n,
                                     describe: t.yhdescription,
                                     require: t.measures,
-                                    yhlevel: t.yhlevel || "",
-                                    yhleveltext:
-                                      t.yhleveltext || t.yhlevelTxt || "",
-                                    yhaddress: t.yhaddress || e.yhaddress || "",
-                                    yhsbtime: t.yhsbtime
-                                      ? e.formatYhDate(t.yhsbtime)
-                                      : e.getToday(),
-                                    yhzrrname: t.yhzrrname || "",
-                                    zgqx: e.formatYhDate(t.zgqx),
+                                    yhlevel: a.yhlevel,
+                                    yhleveltext: a.yhleveltext,
+                                    yhaddress: a.yhaddress,
+                                    yhsbtime: a.yhsbtime,
+                                    yhzrrname: a.yhzrrname,
+                                    zgqx: a.zgqx,
                                   },
-                                  getimg: t.zgimages,
+                                  getimg: n,
                                 },
                               ],
                             });
@@ -4095,31 +4669,24 @@
                             }) === e
                           );
                         })),
-                        console.log("  _this.checkItemList", e.checkItemList))
+                        console.log("  _this.checkItemList", e.checkItemList),
+                        stationCheckApiLog("回显", "getnairedetail", {
+                          itemCount: e.checkItemList.length,
+                          items: stationCheckDetailSummary(e.checkItemList),
+                        }))
                       : ejs.ui.toast(t.ReturnInfo.Description),
                       ejs.ui.closeWaiting();
                   },
                   error: function () {
                     ejs.ui.closeWaiting();
                   },
-                  complete: function () {
-                    console.log(e.checkItemList, "_this.checkItemList"),
-                      e.checkItemList.forEach(function (t, e) {
-                        t.imgList.length > 0 &&
-                          t.imgList.forEach(function (e, i) {
-                            t.childlist[0].unnormal.fileList.push({
-                              url: Config.preUrl + e.imgurl,
-                              guid: e.attachguid,
-                              isImage: !0,
-                            });
-                          });
-                      });
-                  },
+                  complete: function () {},
                 });
             },
             haveSaveInfo: function () {
               var t = this,
-                e = !1;
+                e = !1,
+                r = t.isCzStation();
               (t.cansend = !0),
                 (t.havedone = 0),
                 (t.dataOperations = []),
@@ -4139,8 +4706,8 @@
                       console.log(11111),
                       (t.cansend = !1)),
                     !1 === a.isNormal &&
-                      t.isCzStation() &&
-                      !t.validateYhItem(s, e) &&
+                      r &&
+                      !t.validateYhItem(t.prepareYhItem(s), e) &&
                       ((t.cansend = !1), (e = !0)),
                     console.log(t.cansend, ""),
                     t.dataOperations.push({
@@ -4153,27 +4720,29 @@
                         ? ""
                         : s.require,
                       yhlevel:
-                        !1 === a.isNormal && t.isCzStation()
+                        !1 === a.isNormal && r
                           ? s.yhlevel
                           : "",
                       yhleveltext:
-                        !1 === a.isNormal && t.isCzStation()
+                        !1 === a.isNormal && r
                           ? s.yhleveltext
                           : "",
                       yhaddress:
-                        !1 === a.isNormal && t.isCzStation()
+                        !1 === a.isNormal && r
                           ? s.yhaddress
                           : "",
                       yhsbtime:
-                        !1 === a.isNormal && t.isCzStation()
+                        !1 === a.isNormal && r
                           ? s.yhsbtime
                           : "",
                       yhzrrname:
-                        !1 === a.isNormal && t.isCzStation()
+                        !1 === a.isNormal && r
                           ? s.yhzrrname
                           : "",
                       zgqx:
-                        !1 === a.isNormal && t.isCzStation() ? s.zgqx : "",
+                        !1 === a.isNormal && r
+                          ? s.zgqx
+                          : "",
                     });
                 });
             },
@@ -4194,7 +4763,7 @@
                         t.cansend &&
                           setTimeout(function () {
                             console.log(t.dataOperations, "dataOperations"),
-                              common.UtilAjax({
+                              stationCheckAjax("updateresult", {
                                 url: "".concat(
                                   Config.serverUrl,
                                   "tarqwxyjgrest2/updateresult"
@@ -4240,6 +4809,15 @@
                     delete e.yhzrrname;
                     delete e.zgqx;
                   }
+                }),
+                stationCheckApiLog("组装", "updateresult", {
+                  page: "checksheet_add",
+                  rowguid: t.rowguid,
+                  station: t.isCzStation(),
+                  canSend: t.cansend,
+                  operations: stationCheckOperationFields({
+                    paras: { operations: t.dataOperations },
+                  }),
                 }),
                 setTimeout(function () {
                   t.save();
@@ -4419,7 +4997,9 @@
                                         model: {
                                           value: i.zgimages,
                                           callback: function (e) {
-                                            t.$set(i, "zgimages", e);
+                                            t.$set(i, "zgimages", e),
+                                              t.$set(i, "fileList", e),
+                                              t.$set(i, "getimg", e);
                                           },
                                           expression: "item.zgimages",
                                         },
@@ -4427,7 +5007,7 @@
                                     ],
                                     1
                                   ),
-                                  t.isCzStation()
+                                  t.shouldShowYhFields(i)
                                     ? t.renderYhFields(i)
                                     : t._e(),
                                   e(
@@ -4693,9 +5273,18 @@
             rowguid:
               y["a"].getExtraDataByKey("rowguid") ||
               "PsY4EnQy-a8u0-lXSF-p1lt-Mce79blf",
-            czlx: y["a"].getExtraDataByKey("type") || "",
-            isuser: y["a"].getExtraDataByKey("isuser") || "",
-            yhaddress: y["a"].getExtraDataByKey("yhaddress") || "",
+            czlx: stationCheckString(
+              stationCheckExtraData(["type", "czlx", "stationType"])
+            ),
+            isuser: stationCheckString(
+              stationCheckExtraData(["isuser", "userType", "isUser"])
+            ),
+            yhaddress: stationCheckPageAddress(),
+            checkscene: stationCheckExtraData([
+              "checkscene",
+              "checkScene",
+              "stationCheckPage",
+            ]),
             userName: window.localStorage.getItem("Gas_UserName") || "admin",
             notCheckSheetList: [],
             current: [],
@@ -4737,18 +5326,118 @@
             });
           },
         },
-        created: function () {
-          localStorage.setItem("close", 0);
+          created: function () {
+            localStorage.setItem("close", 0),
+            this.rememberYhAddress(),
+            stationCheckApiLog("入口", "checksheet_change", {
+              type: this.czlx,
+              isuser: this.isuser,
+              checkscene: this.checkscene,
+              yhaddress: this.yhaddress,
+              stationType: stationCheckIsStationType(this.czlx),
+              fieldsEnabled: this.isCzStation(),
+            });
         },
         mounted: function () {
           this.isCzStation() && this.getYhLevelList(), this.getList();
         },
         destroyed: function () {},
-        methods: {
-          isCzStation: function () {
+          methods: {
+            isCzStation: function () {
+              return stationCheckIsStationPage(
+                this.czlx,
+                this.isuser,
+                this.checkscene
+              );
+            },
+          shouldShowYhFields: function () {
+            return this.isCzStation();
+          },
+          rememberYhAddress: function (t) {
+            var e = stationCheckExtraData(
+                ["qyguid", "executedobject"],
+                ""
+              ),
+              n = stationCheckAddress(t, ""),
+              a = this.yhaddress || "",
+              s = stationCheckStoredAddress(this.rowguid),
+              r = stationCheckStoredUnitAddress(e),
+              i = stationCheckAddress(
+                [n, a, s, r],
+                ""
+              );
             return (
-              "0" == this.isuser && ("02" == this.czlx || "03" == this.czlx)
+              i &&
+                ((this.yhaddress = i),
+                stationCheckStoreAddress(this.rowguid, i, e)),
+              stationCheckApiLog("地址", "checksheet_change", {
+                rowguid: this.rowguid,
+                qyguid: e,
+                yhaddress: i,
+                candidates: {
+                  detail: n,
+                  page: a,
+                  taskCache: s,
+                  unitCache: r,
+                },
+              }),
+              i
             );
+          },
+          normalizeImageList: function (t) {
+            var e = (Config.preUrl || Config.serverUrl || "").replace(
+              /\/+$/,
+              ""
+            );
+            return (Array.isArray(t) ? t : []).map(function (t) {
+              var i = t || {},
+                n = i.url || i.imgurl || i.AttachUrl || "",
+                a = i.content || "",
+                s = n || a,
+                r = i.attachguid || i.AttachGuid || i.guid || "";
+              return (
+                s &&
+                  0 !== s.indexOf("data:") &&
+                  0 !== s.indexOf("blob:") &&
+                  !/^(https?:)?\/\//i.test(s) &&
+                  e &&
+                  (function () {
+                    var t = s.replace(/^\/+/, "").replace(/^\.\//, ""),
+                      i = e.replace(/^\.\//, "");
+                    s =
+                      t === i || 0 === t.indexOf(i + "/")
+                        ? 0 === e.indexOf("./")
+                          ? "./" + t
+                          : e + t.slice(i.length)
+                        : e + ("/" === s.charAt(0) ? s : "/" + t);
+                  })(),
+                Object.assign({}, i, {
+                  attachguid: r,
+                  AttachGuid: i.AttachGuid || r,
+                  guid: r,
+                  url: s,
+                  content: a || s,
+                  isImage: !0,
+                })
+              );
+            });
+          },
+          normalizeUploadedImage: function (t, e, i) {
+            var n = t || {},
+              a = n.AttachGuid || n.attachguid || n.guid || "",
+              s = n.AttachUrl || n.attachurl || n.imgurl || n.url || "";
+            return this.normalizeImageList([
+              Object.assign({}, e || {}, {
+                status: "success",
+                attachguid: a,
+                AttachGuid: a,
+                guid: a,
+                AttachUrl: s,
+                content: i || "",
+                url: s,
+                isImage: !0,
+              }),
+            ])[0];
           },
           getToday: function () {
             var t = new Date(),
@@ -4757,11 +5446,69 @@
             return "".concat(t.getFullYear(), "-").concat(e, "-").concat(i);
           },
           formatYhDate: function (t) {
-            return t ? String(t).slice(0, 10) : "";
+            return t ? String(t).replace(/\//g, "-").slice(0, 10) : "";
+          },
+          getYhLevelText: function (t, e) {
+            var i = String(t || ""),
+              n = e ? String(e) : "";
+            if (n && n !== i) return e;
+            for (var a = this.yhlevelList || [], s = 0; s < a.length; s++)
+              if (String(a[s].value) === i) return a[s].text;
+            return e || t || "";
+          },
+          normalizeYhFields: function (t) {
+            var e = t || {},
+              i = e.yhlevel || e.yhLevel || "",
+              n = e.yhleveltext || e.yhlevelTxt || e.yhLevelText || "";
+            return {
+              yhlevel: i,
+              yhleveltext: this.getYhLevelText(i, n),
+              yhaddress: stationCheckAddress(
+                [e, this.yhaddress],
+                ""
+              ),
+              yhsbtime:
+                this.formatYhDate(e.yhsbtime || e.yhreporttime) ||
+                this.getToday(),
+              yhzrrname: e.yhzrrname || e.yhzrrName || "",
+              zgqx: this.formatYhDate(e.zgqx || e.zhenggaiqixian),
+            };
+          },
+          prepareYhItem: function (t) {
+            return (
+              t.yhaddress ||
+                !this.yhaddress ||
+                this.$set(t, "yhaddress", this.yhaddress),
+              t.yhsbtime || this.$set(t, "yhsbtime", this.getToday()),
+              t
+            );
+          },
+          refreshYhLevelText: function () {
+            var t = this;
+            (this.current || []).forEach(function (e) {
+              e &&
+                e.yhlevel &&
+                t.$set(
+                  e,
+                  "yhleveltext",
+                  t.getYhLevelText(e.yhlevel, e.yhleveltext)
+                );
+            });
+            (this.detailList || []).forEach(function (e) {
+              (e || []).forEach(function (i) {
+                i &&
+                  i.yhlevel &&
+                  t.$set(
+                    i,
+                    "yhleveltext",
+                    t.getYhLevelText(i.yhlevel, i.yhleveltext)
+                  );
+              });
+            });
           },
           getYhLevelList: function () {
             var t = this;
-            common.UtilAjax({
+            stationCheckAjax("getcodeitems_V6", {
               url: "".concat(
                 Config.serverUrl,
                 "tarqwxcommonrest/getcodeitems_V6"
@@ -4776,7 +5523,8 @@
                   var i = (e.userArea && e.userArea.jsonList) || e.data || [];
                   t.yhlevelList = i.map(function (t) {
                     return { text: t.Itemtext, value: t.Itemvalue };
-                  });
+                  }),
+                    t.refreshYhLevelText();
                 } else ejs.ui.toast(e.ReturnInfo.Description);
               },
               error: function () {},
@@ -4901,7 +5649,11 @@
             );
           },
           previewImg: function (t) {
-            console.log("fiel", t), ImagePreview([t.url]);
+            console.log("现场图片预览", {
+              url: t && t.url,
+              attachguid: t && (t.attachguid || t.AttachGuid || t.guid),
+            }),
+              ImagePreview([t.url]);
           },
           changeNum: function (t) {
             "back" == t && this.currentNum > 0
@@ -4914,7 +5666,7 @@
             var t = this;
             ejs.ui.showWaiting(),
               this.allowinit &&
-                common.UtilAjax({
+                stationCheckAjax("getnairelist", {
                   url: "".concat(
                     Config.serverUrl,
                     "tarqwxyjgrest1/getnairelist"
@@ -4940,6 +5692,9 @@
                             t.detailList.push([]));
                         }),
                         (t.allowinit = !1),
+                        t.isCzStation() &&
+                          0 === t.yhlevelList.length &&
+                          t.getYhLevelList(),
                         console.log("**********************************"),
                         console.log("------------------------------------"),
                         console.log(t.notCheckSheetList),
@@ -5001,7 +5756,7 @@
           },
           getDetail: function (t) {
             var e = this;
-            common.UtilAjax({
+            stationCheckAjax("getnairedetail", {
               url: "".concat(Config.serverUrl, "tarqwxyjgrest1/getnairedetail"),
               data: {
                 paras: {
@@ -5014,6 +5769,7 @@
                 i.ReturnInfo && i.ReturnInfo.code && 1 == i.ReturnInfo.code
                   ? ((e.activeNames = []),
                     (e.current = []),
+                    e.rememberYhAddress(i.data),
                     e.detailList[t].length
                       ? ((e.current = []),
                         e.detailList[e.currentNum].forEach(function (t) {
@@ -5021,6 +5777,8 @@
                         }))
                       : (console.log(1),
                         i.data.forEach(function (t, i) {
+                          var n = e.normalizeImageList(t.zgimages),
+                            a = e.normalizeYhFields(t);
                           e.activeNames.push(i),
                             e.current.push({
                               optionname: t.optionname,
@@ -5028,31 +5786,26 @@
                               isyc: t.isyc,
                               optionways: t.optionways,
                               optioncontent: t.optioncontent,
-                              fileList: [],
+                              fileList: n,
+                              zgimages: n,
                               resultguid: t.resultguid,
                               yhdescription: t.yhdescription,
                               measures: t.measures,
-                              yhlevel: t.yhlevel || "",
-                              yhleveltext:
-                                t.yhleveltext || t.yhlevelTxt || "",
-                              yhaddress: t.yhaddress || e.yhaddress || "",
-                              yhsbtime: t.yhsbtime
-                                ? e.formatYhDate(t.yhsbtime)
-                                : e.getToday(),
-                              yhzrrname: t.yhzrrname || "",
-                              zgqx: e.formatYhDate(t.zgqx),
-                              getimg: t.zgimages,
-                            }),
-                            t.zgimages &&
-                              t.zgimages.forEach(function (t) {
-                                e.current.fileList.push({
-                                  url: Config.preUrl + t.imgurl,
-                                  guid: t.attachguid,
-                                  isImage: !0,
-                                });
-                              });
+                                    yhlevel: a.yhlevel,
+                                    yhleveltext: a.yhleveltext,
+                                    yhaddress: a.yhaddress,
+                                    yhsbtime: a.yhsbtime,
+                                    yhzrrname: a.yhzrrname,
+                                    zgqx: a.zgqx,
+                              getimg: n,
+                            });
                         })))
                   : ejs.ui.toast(i.ReturnInfo.Description),
+                  stationCheckApiLog("回显", "getnairedetail", {
+                    sheetIndex: t,
+                    itemCount: e.current.length,
+                    items: stationCheckDetailSummary(e.current),
+                  }),
                   ejs.ui.closeWaiting();
               },
               error: function () {
@@ -5069,103 +5822,223 @@
           toggleSelect: function () {
             this.isSelectActive = !this.isSelectActive;
           },
+          prepareUploadImage: function (t) {
+            var e = t && t.file,
+              i = (t && t.content) || "";
+            return e
+              ? new Promise(function (t) {
+                  var n = !1,
+                    a = setTimeout(function () {
+                      s(null, "图片定位或水印处理超时，改为上传原图");
+                    }, 5e3),
+                    s = function (s, o) {
+                      n ||
+                        ((n = !0),
+                        clearTimeout(a),
+                        o && console.warn("现场图片预处理降级", o),
+                        t(
+                          s && s.fileresult
+                            ? s
+                            : { fileresult: e, base64: i }
+                        ));
+                    };
+                  try {
+                    Object(D["a"])(e, e.name || "image.jpg").then(
+                      function (t) {
+                        s(t);
+                      },
+                      function (t) {
+                        s(null, t || "图片预处理失败");
+                      }
+                    );
+                  } catch (o) {
+                    s(null, o);
+                  }
+                })
+              : Promise.reject(new Error("未获取到待上传图片"));
+          },
           beforeRead: function (t) {
-            return (
-              !(
-                t.type.indexOf("VIDEO") > -1 ||
-                t.type.indexOf("video") > -1 ||
-                t.type.indexOf("HEVC") > -1 ||
-                t.type.indexOf("hevc") > -1 ||
-                t.type.indexOf("MP4") > -1 ||
-                t.type.indexOf("mp4") > -1
-              ) || (ejs.ui.toast("附件上传不支持视频文件！"), !1)
-            );
+            var e = t && t.type ? String(t.type).toLowerCase() : "",
+              i = t && t.name ? String(t.name).toLowerCase() : "";
+              return e.indexOf("video") > -1 ||
+                e.indexOf("hevc") > -1 ||
+                e.indexOf("mp4") > -1 ||
+                e.indexOf("quicktime") > -1 ||
+                i.indexOf(".hevc") > -1 ||
+                i.indexOf(".mp4") > -1 ||
+                i.indexOf(".mov") > -1
+              ? (ejs.ui.toast("附件上传不支持视频文件！"), !1)
+              : !0;
           },
           afterRead: function (t, e) {
             var i = this;
-            console.log(t, e, "afterRead");
-            ejs.ui.showWaiting("上传中..."),
-              Object(D["a"])(t.file, t.file.name).then(function (n) {
-                y["a"].upload({
+            if (!t || !t.file || !e || !e.name)
+              return void ejs.ui.toast("未获取到图片或检查项信息，请重新选择");
+            var n = String(e.name),
+              a = null != e.index ? Number(e.index) : -1;
+            a = isFinite(a) && a >= 0 ? a : -1;
+            (t.status = "uploading"),
+              (t.message = "上传中..."),
+              console.log("现场图片开始处理", n),
+              ejs.ui.showWaiting("上传中..."),
+              i
+                .prepareUploadImage(t)
+                .then(function (p) {
+                  console.log("现场图片开始上传", n),
+                    stationCheckApiLog("请求", "uploadfile", {
+                      url: "".concat(
+                        Config.serverUrl,
+                        "tarqwxcommonrest/uploadfile"
+                      ),
+                      fileMeta: {
+                        name: t.file.name,
+                        index: a,
+                        resultguid: n,
+                      },
+                      params: {
+                        loginid: i.userName,
+                        attachsource: "yhcommonfile",
+                        clienttag: "yhcommonfile",
+                        cliengguid: n,
+                      },
+                    }),
+                    y["a"].upload({
                   url: "".concat(
                     Config.serverUrl,
-                    "tarqwxcommonrest/uploadfile "
+                    "tarqwxcommonrest/uploadfile"
                   ),
                   data: {
                     params: JSON.stringify({
                       loginid: i.userName,
                       attachsource: "yhcommonfile",
                       clienttag: "yhcommonfile",
-                      cliengguid: e.name,
+                      cliengguid: n,
                     }),
                   },
-                  files: [{ name: t.file.name, file: n.fileresult }],
+                  files: [{ name: t.file.name, file: p.fileresult }],
                   beforeSend: function () {},
-                  success: function (a) {
+                  success: function (r) {
+                    stationCheckApiLog("响应", "uploadfile", {
+                      fileMeta: {
+                        name: t.file.name,
+                        index: a,
+                        resultguid: n,
+                      },
+                      response: r,
+                    }),
                     ejs.ui.closeWaiting({
                       success: function (t) {},
                       error: function (t) {},
                     }),
-                      a &&
-                        a.ReturnInfo &&
-                        "1" === a.ReturnInfo.code &&
-                        i.current.forEach(function (s) {
-                          s.resultguid == e.name &&
-                            (alert(333),
-                            console.log("fileresult", n),
-                            (t = n.fileresult),
-                            (t.status = "success"),
-                            (t.attachguid = a.data[0].AttachGuid),
-                            (t.content = n.base64),
-                            (t.url = a.data[0].AttachUrl),
-                            (t.isImage = !0),
-                            console.log("file11111111", t),
-                            i.$nextTick(function () {
-                              (s.zgimages[e.index].AttachUrl =
-                                a.data[0].AttachUrl),
-                                (s.zgimages[e.index].AttachGuid =
-                                  a.data[0].AttachGuid),
-                                (s.zgimages[e.index].url = a.data[0].AttachUrl),
-                                (s.zgimages[e.index].content = n.base64),
-                                (s.zgimages[e.index].isImage = !0),
-                                (s.fileList[e.index].AttachUrl =
-                                  a.data[0].AttachUrl),
-                                (s.fileList[e.index].AttachGuid =
-                                  a.data[0].AttachGuid),
-                                (s.fileList[e.index].url = a.data[0].AttachUrl),
-                                (s.fileList[e.index].content = n.base64),
-                                (s.fileList[e.index].isImage = !0);
-                            }));
-                        });
+                      r &&
+                      r.ReturnInfo &&
+                      "1" === String(r.ReturnInfo.code) &&
+                      r.data &&
+                      r.data[0]
+                        ? (i.current.forEach(function (s) {
+                            if (String(s.resultguid) !== n) return;
+                            var o = Array.isArray(s.zgimages)
+                                ? s.zgimages
+                                : Array.isArray(s.fileList)
+                                ? s.fileList
+                                : [],
+                              c = i.normalizeUploadedImage(
+                                r.data[0],
+                                p.fileresult,
+                                p.base64
+                              ),
+                              l = a < 0 ? o.length : a;
+                            l >= o.length ? o.push(c) : i.$set(o, l, c),
+                              i.$set(s, "zgimages", o),
+                              i.$set(s, "fileList", o),
+                              i.$set(s, "getimg", o);
+                          }),
+                          stationCheckApiLog("绑定", "uploadfile", {
+                            page: "checksheet_change",
+                            resultguid: n,
+                            index: a,
+                            imageCount: i.current.reduce(function (t, e) {
+                              return (
+                                t +
+                                (Array.isArray(e.zgimages)
+                                  ? e.zgimages.length
+                                  : Array.isArray(e.fileList)
+                                  ? e.fileList.length
+                                  : 0)
+                              );
+                            }, 0),
+                          }))
+                        : ((t.status = "failed"),
+                          (t.message = "上传失败，请重试"),
+                            console.error("现场图片上传返回失败", {
+                              resultguid: n,
+                              index: a,
+                              description:
+                                r &&
+                                r.ReturnInfo &&
+                                r.ReturnInfo.Description,
+                            }),
+                          ejs.ui.toast(
+                            (r &&
+                              r.ReturnInfo &&
+                              r.ReturnInfo.Description) ||
+                              "图片上传失败，请重试"
+                          ));
                   },
-                  error: function () {
+                  error: function (e) {
+                    stationCheckApiLog("失败", "uploadfile", {
+                      fileMeta: {
+                        name: t.file.name,
+                        index: a,
+                        resultguid: n,
+                      },
+                      error: e,
+                    }),
                     ejs.ui.closeWaiting({
-                      success: function (t) {},
-                      error: function (t) {},
-                    });
+                      success: function (e) {},
+                      error: function (e) {},
+                    }),
+                      (t.status = "failed"),
+                      (t.message = "上传失败，请重试"),
+                      console.error("现场图片上传请求失败", e),
+                      ejs.ui.toast("图片上传失败，请重试");
                   },
                 });
-              });
+                })
+                .catch(function (e) {
+                  ejs.ui.closeWaiting({
+                    success: function (t) {},
+                    error: function (t) {},
+                  }),
+                    (t.status = "failed"),
+                    (t.message = "图片处理失败，请重试"),
+                    console.error("现场图片处理失败", e),
+                    ejs.ui.toast("图片处理失败，请重试");
+                });
           },
           deleteFile: function (t, e) {
+            var i = t && (t.attachguid || t.AttachGuid || t.guid);
+            if (!i) return !0;
             return (
-              console.log(t, e, "deleteFile"),
-              common
-                .UtilAjax({
+              console.log("现场图片删除", {
+                attachguid: i,
+                resultguid: e && e.name,
+              }),
+              stationCheckAjax("deleteattach", {
                   url: "".concat(
                     Config.serverUrl,
                     "tarqwxcommonrest/deleteattach"
                   ),
                   data: {
                     validatedata: "Rqdjbs",
-                    paras: { attachguid: t.attachguid },
+                    paras: { attachguid: i },
                   },
                   contentType: "application/json",
                 })
                 .then(function (t) {
                   t &&
                     t.ReturnInfo &&
-                    "1" === t.ReturnInfo.code &&
+                    "1" === String(t.ReturnInfo.code) &&
                     ejs.ui.toast("删除成功");
                 })
                 .catch(function (t) {
@@ -5176,15 +6049,17 @@
           },
           sendUp: function () {
             var t = this,
-              e = !1;
+              e = !1,
+              r = t.isCzStation();
             (t.allDone = !0),
               (t.paramsList = []),
               (t.detailList[t.currentNum] = t.current),
               t.detailList.forEach(function (i, n) {
                 i.length > 0
                   ? i.forEach(function (i) {
-                      t.isCzStation() &&
-                        1 == i.isyc &&
+                      var n = r && 1 == i.isyc;
+                      n && (i = t.prepareYhItem(i)),
+                        n &&
                         !t.validateYhItem(i, e) &&
                         ((t.allDone = !1), (e = !0)),
                       t.paramsList.push({
@@ -5193,27 +6068,25 @@
                         yhdescription: i.yhdescription,
                         measures: i.measures,
                         yhlevel:
-                          1 == i.isyc && t.isCzStation() ? i.yhlevel : "",
+                          n ? i.yhlevel : "",
                         yhleveltext:
-                          1 == i.isyc && t.isCzStation()
-                            ? i.yhleveltext
-                            : "",
+                          n ? i.yhleveltext : "",
                         yhaddress:
-                          1 == i.isyc && t.isCzStation() ? i.yhaddress : "",
+                          n ? i.yhaddress : "",
                         yhsbtime:
-                          1 == i.isyc && t.isCzStation() ? i.yhsbtime : "",
+                          n ? i.yhsbtime : "",
                         yhzrrname:
-                          1 == i.isyc && t.isCzStation() ? i.yhzrrname : "",
-                        zgqx: 1 == i.isyc && t.isCzStation() ? i.zgqx : "",
+                          n ? i.yhzrrname : "",
+                        zgqx: n ? i.zgqx : "",
                       }),
                         ("" !== i.isyc &&
-                          (1 !== i.isyc || (i.yhdescription && i.measures))) ||
+                          ("1" != i.isyc || (i.yhdescription && i.measures))) ||
                           (t.allDone = !1);
                     })
                   : (t.allDone = !1);
               }),
               t.paramsList.forEach(function (i) {
-                if (!t.isCzStation() || 1 != i.isyh) {
+                if (!r || "1" != i.isyh) {
                   delete i.yhlevel;
                   delete i.yhleveltext;
                   delete i.yhaddress;
@@ -5221,6 +6094,16 @@
                   delete i.yhzrrname;
                   delete i.zgqx;
                 }
+              }),
+              stationCheckApiLog("组装", "updateresult", {
+                page: "checksheet_change",
+                rowguid: t.rowguid,
+                station: r,
+                allDone: t.allDone,
+                validationBlocked: e,
+                operations: stationCheckOperationFields({
+                  paras: { operations: t.paramsList },
+                }),
               }),
               setTimeout(function () {
                 console.log(t.allDone, "alldone"),
@@ -5234,7 +6117,7 @@
                         success: function (e) {
                           e.which &&
                             (console.log(t.paramsList, "_this.paramsList"),
-                            common.UtilAjax({
+                            stationCheckAjax("updateresult", {
                               url: "".concat(
                                 Config.serverUrl,
                                 "tarqwxyjgrest2/updateresult"
@@ -5275,7 +6158,7 @@
               qyguid: y["a"].getExtraDataByKey("qyguid"),
               rectifytime: y["a"].getExtraDataByKey("rectifytime") || "",
             };
-            common.UtilAjax({
+            stationCheckAjax("passtonext", {
               url: "".concat(Config.serverUrl, "tarqwxyjgrest2/passtonext"),
               data: { paras: t },
               contentType: "application/json",
@@ -5823,15 +6706,30 @@
                 pageindex: t.currPageIndex,
                 pagesize: 10,
               };
-            common.ajaxASD(this.url, { paras: s }).then(function (a) {
-              a.ReturnInfo && 1 == a.ReturnInfo.code
-                ? (n.name && "0" == t.currPageIndex && (n.list = []),
-                  a.ReturnInfo.data.forEach(function (t, e) {
-                    n.list.push(t);
-                  }),
-                  (n.list = n.removeDuplicatesByProperty(n.list, "rowguid")),
-                  e(a.ReturnInfo.data))
-                : (console.error("接口返回参数错误"), i([]));
+            stationCheckApiLog("请求", "getuserinfo", {
+                url: this.url,
+                data: { paras: s },
+              }),
+              common.ajaxASD(this.url, { paras: s }).then(function (a) {
+                stationCheckApiLog("响应", "getuserinfo", a),
+                  a.ReturnInfo && 1 == a.ReturnInfo.code
+                    ? (n.name && "0" == t.currPageIndex && (n.list = []),
+                      (a.ReturnInfo.data = (a.ReturnInfo.data || []).map(
+                        function (t) {
+                          return Object.assign({}, t, {
+                            address: stationCheckAddress(t, ""),
+                          });
+                        }
+                      )),
+                      a.ReturnInfo.data.forEach(function (t, e) {
+                        n.list.push(t);
+                      }),
+                      (n.list = n.removeDuplicatesByProperty(
+                        n.list,
+                        "rowguid"
+                      )),
+                      e(a.ReturnInfo.data))
+                    : (console.error("接口返回参数错误"), i([]));
             });
           },
           removeDuplicatesByProperty: function (t, e) {
@@ -5872,7 +6770,13 @@
                   rowguid: this.radio.rowguid || "",
                   idcard: this.radio.idcard || "",
                   qyguid: this.radio.qyguid || "",
-                  address: this.radio.address || "",
+                  address: stationCheckAddress(this.radio, ""),
+                }),
+                stationCheckApiLog("选择", "choose_single", {
+                  name: this.radio.name || "",
+                  qyguid: this.radio.qyguid || "",
+                  rowguid: this.radio.rowguid || "",
+                  yhaddress: stationCheckAddress(this.radio, ""),
                 }),
                 ejs.page.close())
               : this.$toast("请选择督查对象");
@@ -7103,12 +8007,17 @@
             hasNotChecked: !0,
             isRefresh: void 0,
             rowGuid: "",
-            czlx: y["a"].getExtraDataByKey("type") || "01",
+            czlx: stationCheckString(
+              stationCheckExtraData(["type", "czlx", "stationType"], "01")
+            ),
             status: y["a"].getExtraDataByKey("status") || "",
             isFlow: "",
             messageitemguid: y["a"].getExtraDataByKey("messageitemguid") || "",
             columns: [],
-            isuser: y["a"].getExtraDataByKey("isuser") || "",
+            isuser: stationCheckString(
+              stationCheckExtraData(["isuser", "userType", "isUser"])
+            ),
+            checkscene: "station",
             disrowguid: y["a"].getExtraDataByKey("dispenseguid") || "",
             mobile: "",
             userGuid: "",
@@ -7127,7 +8036,7 @@
                 tasktype: "",
                 czguid: "",
                 executedobject: "",
-                yhaddress: "",
+                yhaddress: stationCheckPageAddress(),
                 remark: "",
               },
             type: "1",
@@ -7168,6 +8077,7 @@
           if ((console.log("UtilAjax", UtilAjax), !0 === this.isRefresh))
             console.log("resfrsh"), ejs.page.reload();
           else if (!1 === this.isRefresh) {
+            this.restoreYhAddress(), this.rememberYhAddress();
             if (
               ((this.signImg = this.$store.state.signImg || ""),
               (this.beSignImg = this.$store.state.beSignImg || ""),
@@ -7198,6 +8108,7 @@
             "" == this.rowGuid
               ? ((this.isFlow = !1), (this.rowGuid = y["a"].uuid()))
               : (this.isFlow = !0),
+            this.restoreYhAddress(),
             e &&
               ((this.userGuid = e.userguid),
               (this.userName = e.displayname),
@@ -7226,8 +8137,85 @@
           console.log("UtilAjax", UtilAjax);
         },
         methods: {
+          normalizeImageList: function (t) {
+            var e = Config.preUrl || "";
+            return (Array.isArray(t) ? t : []).map(function (t) {
+              var i = t || {},
+                n = i.content || i.url || i.imgurl || i.AttachUrl || "",
+                a = i.attachguid || i.AttachGuid || i.guid || "";
+              return (
+                n &&
+                  0 !== n.indexOf("data:") &&
+                  0 !== n.indexOf("blob:") &&
+                  !/^(https?:)?\/\//i.test(n) &&
+                  e &&
+                  0 !== n.indexOf(e) &&
+                  (n = e + n),
+                Object.assign({}, i, {
+                  attachguid: a,
+                  AttachGuid: i.AttachGuid || a,
+                  guid: a,
+                  url: n,
+                  content: i.content || n,
+                  isImage: !0,
+                })
+              );
+            });
+          },
+          restoreYhAddress: function () {
+            var e = stationCheckPageAddress(),
+              i = stationCheckStoredAddress(
+                this.rowGuid,
+                this.formData.executedobject
+              ),
+              n = stationCheckStoredUnitAddress(
+                this.formData.executedobject ||
+                  stationCheckExtraData(["qyguid", "executedobject"], "")
+              ),
+              t = stationCheckAddress(
+              [
+                this.formData.yhaddress,
+                e,
+                i,
+                n,
+              ],
+              ""
+            );
+            return (
+              stationCheckApiLog("地址恢复", "inspection_add", {
+                rowguid: this.rowGuid,
+                qyguid:
+                  this.formData.executedobject ||
+                  stationCheckExtraData(["qyguid", "executedobject"], ""),
+                sources: {
+                  form: this.formData.yhaddress || "",
+                  page: e,
+                  taskCache: i,
+                  unitCache: n,
+                },
+                final: t || this.formData.yhaddress || "",
+              }),
+              t &&
+                t !== this.formData.yhaddress &&
+                this.$set(this.formData, "yhaddress", t),
+              this.formData.yhaddress || ""
+            );
+          },
+          rememberYhAddress: function () {
+            var t = this.formData.yhaddress || "";
+            return (
+              t &&
+                stationCheckStoreAddress(
+                  this.rowGuid,
+                  t,
+                  this.formData.executedobject
+                ),
+              t
+            );
+          },
           openPage: function (t, e) {
-            console.clear(),
+            var i = this.restoreYhAddress();
+            this.rememberYhAddress(),
               console.log(
                 "canedit",
                 !(!this.noyh && !this.hasNotChecked) && this.canhandle
@@ -7235,6 +8223,17 @@
               console.log("canhandle", this.canhandle),
               console.log("noyh", this.noyh),
               console.log("hasNotChecked", this.hasNotChecked),
+              stationCheckApiLog("跳转", "checksheet_add", {
+                naireguid: t.naireguid,
+                rowguid: this.rowGuid,
+                idx: e,
+                type: this.czlx,
+                isuser: this.isuser,
+                qyguid: this.formData.executedobject || "",
+                yhaddress: this.formData.yhaddress || "",
+                outgoingAddress: i || "",
+                checkscene: "station",
+              }),
               ejs.page.open({
                 pageUrl: "../checksheet/checksheet_add",
                 pageStyle: 1,
@@ -7247,8 +8246,16 @@
                   idx: e,
                   canedit: !0,
                   type: this.czlx,
+                  czlx: this.czlx,
+                  stationType: this.czlx,
                   isuser: this.isuser,
-                  yhaddress: this.formData.yhaddress || "",
+                  userType: this.isuser,
+                  isUser: this.isuser,
+                  qyguid: this.formData.executedobject || "",
+                  yhaddress: i || "",
+                  address: i || "",
+                  unitAddress: i || "",
+                  checkscene: "station",
                 },
                 useRouter: !0,
                 success: function (t) {},
@@ -7258,27 +8265,46 @@
           getDetail: function () {
             var t = this;
             ejs.ui.showWaiting(),
-              common.UtilAjax({
+              stationCheckAjax("czaqdetail", {
                 url: "".concat(Config.serverUrl, "tarqwxyjgrest1/czaqdetail"),
                 data: { paras: { rowguid: this.rowGuid } },
                 contentType: "application/json",
                 success: function (e) {
                   if ((ejs.ui.closeWaiting(), e)) {
                     var i = e;
-                    (t.formData.qytypeTxt = i.data.cztype),
+                    (t.czlx = String(
+                      i.data.qytype || i.data.type || t.czlx || ""
+                    )),
+                      null != i.data.isuser &&
+                        (t.isuser = String(i.data.isuser)),
+                      (t.formData.qytypeTxt = i.data.cztype),
                       (t.formData.executedobjectTxt = i.data.executedobject),
                       (t.formData.tasktypeTxt = i.data.tasktype || ""),
                       (t.formData.executedobject = i.data.qyguid),
-                      (t.formData.yhaddress =
-                        i.data.address || i.data.yhaddress || ""),
-                      (t.fileList = i.pic.xcimages),
+                      (t.formData.yhaddress = stationCheckAddress(
+                        [
+                          i.data,
+                          t.formData.yhaddress,
+                          stationCheckStoredAddress(
+                            t.rowGuid,
+                            i.data && (i.data.qyguid || i.data.executedobject)
+                          ),
+                          t.yhaddress,
+                        ],
+                        ""
+                      )),
+                      t.rememberYhAddress(),
+                      (t.fileList = t.normalizeImageList(
+                        (i.pic && i.pic.xcimages) || []
+                      )),
                       (t.isescalation = i.data.isescalation),
-                      i.pic &&
-                        i.pic.xcimages.length > 0 &&
-                        (t.fileList.forEach(function (t) {
-                          t.isImage = !0;
+                      stationCheckApiLog("回显", "czaqdetail", {
+                          type: t.czlx,
+                          isuser: t.isuser,
+                          yhaddress: t.formData.yhaddress,
+                          imageCount: t.fileList.length,
+                          images: stationCheckImageSummary(t.fileList),
                         }),
-                        console.log("IMGLIST", t.fileList)),
                       i.pic &&
                         i.pic.xjrqmimages.length > 0 &&
                         (t.signB64 = ""
@@ -7298,7 +8324,7 @@
           getExecutedobject: function () {
             var t = this;
             ejs.ui.showWaiting(),
-              common.UtilAjax({
+              stationCheckAjax("getexecutedobject", {
                 url: "".concat(
                   Config.serverUrl,
                   "tarqwxyjgrest1/getexecutedobject"
@@ -7316,13 +8342,24 @@
                 success: function (e) {
                   ejs.ui.closeWaiting(),
                     e.data
-                      ? (t.bjdwList = e.data.map(function (t) {
+                      ? ((t.bjdwList = e.data.map(function (t) {
                           return {
                             text: t.name,
                             value: t.qyguid,
                             czguid: t.rowguid,
-                            address: t.address || "",
+                            address: stationCheckAddress(t, ""),
                           };
+                        })),
+                        stationCheckApiLog("映射", "getexecutedobject", {
+                          count: t.bjdwList.length,
+                          units: t.bjdwList.map(function (t) {
+                            return {
+                              name: t.text,
+                              qyguid: t.value,
+                              czguid: t.czguid,
+                              yhaddress: t.address,
+                            };
+                          }),
                         }))
                       : ejs.ui.toast(e.ReturnInfo.Description);
                 },
@@ -7332,7 +8369,7 @@
           },
           getJCB: function () {
             var t = this;
-            common.UtilAjax({
+            stationCheckAjax("getnairelist", {
               url: "".concat(Config.serverUrl, "tarqwxyjgrest1/getnairelist"),
               data: { paras: { rowguid: this.rowGuid, type: "all" } },
               contentType: "application/json",
@@ -7353,7 +8390,7 @@
           },
           getCodeName: function (t) {
             var e = this;
-            common.UtilAjax({
+            stationCheckAjax("getcodeitems_V6", {
               url: "".concat(
                 Config.serverUrl,
                 "tarqwxcommonrest/getcodeitems_V6"
@@ -7399,7 +8436,7 @@
                   value: e.value,
                   name: t,
                   czguid: e.czguid || "",
-                  address: e.address || "",
+                  address: stationCheckAddress(e, ""),
                 };
               })),
                 (this.showPicker = !0);
@@ -7415,7 +8452,14 @@
               "qytype" == t.name && this.getExecutedobject(),
               "executedobject" == t.name &&
                 ((this.formData.czguid = t.czguid),
-                (this.formData.yhaddress = t.address || "")),
+                (this.formData.yhaddress = stationCheckAddress(t, "")),
+                this.rememberYhAddress(),
+                stationCheckApiLog("选择", "被检单位", {
+                  name: t.text,
+                  qyguid: t.value,
+                  czguid: t.czguid,
+                  yhaddress: this.formData.yhaddress,
+                })),
               console.log(this.formData);
           },
           clearSign: function (t) {
@@ -7446,11 +8490,16 @@
             var t = this,
               e = this;
             return (
-              console.log("list", this.fileList),
+              console.log("父页面附件列表", {
+                count: this.fileList.length,
+              }),
               function (i) {
                 Object(D["a"])(i.file, i.file.name).then(function (n) {
-                  console.log("lllll", n),
-                    console.log(i.file),
+                  console.log("父页面附件准备上传", {
+                    name: i.file.name,
+                    type: i.file.type,
+                    size: i.file.size,
+                  }),
                     i.file.type.indexOf("VIDEO") > -1 ||
                     i.file.type.indexOf("video") > -1 ||
                     i.file.type.indexOf("HEVC") > -1 ||
@@ -7462,6 +8511,18 @@
                       ? (ejs.ui.toast("附件上传不支持视频文件！"),
                         (i.status = "error"))
                       : (ejs.ui.showWaiting("上传中..."),
+                        stationCheckApiLog("请求", "uploadfile", {
+                          fileMeta: {
+                            name: i.file.name,
+                            index: e.fileList.length - 1,
+                          },
+                          params: {
+                            loginid: t.userName,
+                            attachsource: "40",
+                            clienttag: "commonfile",
+                            cliengguid: t.rowGuid,
+                          },
+                        }),
                         y["a"].upload({
                           url: "".concat(
                             Config.serverUrl,
@@ -7478,26 +8539,44 @@
                           files: [{ name: i.file.name, file: n.fileresult }],
                           beforeSend: function () {},
                           success: function (t) {
+                            stationCheckApiLog("响应", "uploadfile", {
+                              fileMeta: {
+                                name: i.file.name,
+                                index: e.fileList.length - 1,
+                              },
+                              response: t,
+                            }),
                             t &&
                               t.ReturnInfo &&
                               "1" === t.ReturnInfo.code &&
-                              (console.log("fileresult", n),
-                              (i = n.fileresult),
+                              ((i = n.fileresult),
                               (i.status = "success"),
                               (i.attachguid = t.data[0].AttachGuid),
                               (i.content = n.base64),
                               (i.url = t.data[0].AttachUrl),
                               (i.isImage = !0),
-                              console.log("file11111111", i),
+                              console.log("父页面附件上传成功", {
+                                attachguid: i.attachguid,
+                                url: i.url,
+                              }),
                               (e.fileList[e.fileList.length - 1] = i),
                               e.$set(e.fileList, e.fileList.length - 1, i),
-                              console.log(e.fileList),
+                              console.log("父页面附件列表更新", {
+                                count: e.fileList.length,
+                              }),
                               ejs.ui.closeWaiting({
                                 success: function (t) {},
                                 error: function (t) {},
                               }));
                           },
-                          error: function () {
+                          error: function (t) {
+                            stationCheckApiLog("失败", "uploadfile", {
+                              fileMeta: {
+                                name: i.file.name,
+                                index: e.fileList.length - 1,
+                              },
+                              error: t,
+                            }),
                             ejs.ui.closeWaiting({
                               success: function (t) {},
                               error: function (t) {},
@@ -7509,7 +8588,22 @@
             );
           },
           uploadSign: function (t) {
-            y["a"].upload({
+            stationCheckApiLog("请求", "uploadfile", {
+              fileMeta: {
+                name:
+                  "90" == t && this.signImg
+                    ? this.signImg.name
+                    : this.beSignImg && this.beSignImg.name,
+                clienttag: t,
+              },
+              params: {
+                loginid: this.mobile,
+                attachsource: "40",
+                clienttag: t,
+                cliengguid: this.rowGuid,
+              },
+            }),
+              y["a"].upload({
               url: "".concat(Config.serverUrl, "tarqwxcommonrest/uploadfile"),
               data: {
                 params: JSON.stringify({
@@ -7526,19 +8620,29 @@
                 },
               ],
               beforeSend: function () {},
-              success: function (t) {
-                t && t.ReturnInfo && t.ReturnInfo.code;
+              success: function (e) {
+                stationCheckApiLog("响应", "uploadfile", {
+                  fileMeta: { clienttag: t },
+                  response: e,
+                }),
+                  e && e.ReturnInfo && e.ReturnInfo.code;
               },
-              error: function () {},
+              error: function (e) {
+                stationCheckApiLog("失败", "uploadfile", {
+                  fileMeta: { clienttag: t },
+                  error: e,
+                });
+              },
             });
           },
           deleteFile: function () {
             var t = this,
               e = this;
             return function (i) {
-              console.log("FFFFFFF", i),
-                common
-                  .UtilAjax({
+              console.log("父页面附件删除", {
+                attachguid: i && (i.attachguid || i.AttachGuid || i.guid),
+              }),
+                stationCheckAjax("deleteattach", {
                     url: "".concat(
                       Config.serverUrl,
                       "tarqwxcommonrest/deleteattach"
@@ -7571,8 +8675,9 @@
           },
           addTask: function () {
             var t = this;
+            this.restoreYhAddress(), this.rememberYhAddress(),
             ejs.ui.showWaiting(),
-              common.UtilAjax({
+              stationCheckAjax("addtask", {
                 url: "".concat(Config.serverUrl, "tarqwxyjgrest1/addtask"),
                 data: {
                   paras: {
@@ -7605,7 +8710,7 @@
           sendTask: function () {
             var t = this;
             ejs.ui.showWaiting(),
-              common.UtilAjax({
+              stationCheckAjax("sendtask", {
                 url: "".concat(Config.serverUrl, "tarqwxyjgrest1/sendtask"),
                 data: {
                   validatedata: "Rqdjbs",
@@ -7644,14 +8749,10 @@
                       switch ((t.prev = t.next)) {
                         case 0:
                           if (
-                            (console.clear(),
-                            console.log(
-                              "-------------------fileList-----------------------"
-                            ),
-                            console.log(this.fileList),
-                            console.log(
-                              "--------------------fileList----------------------"
-                            ),
+                            (console.log("父页面提交前附件", {
+                              count: this.fileList.length,
+                              images: stationCheckImageSummary(this.fileList),
+                            }),
                             (e = this.fileList.some(function (t) {
                               t.status;
                             })),
@@ -7728,8 +8829,15 @@
                                             "",
                                           rectifytime: n.rectifytime,
                                           type: n.czlx,
+                                          czlx: n.czlx,
+                                          stationType: n.czlx,
                                           isuser: n.isuser,
+                                          userType: n.isuser,
+                                          isUser: n.isuser,
                                           yhaddress: n.formData.yhaddress || "",
+                                          address: n.formData.yhaddress || "",
+                                          unitAddress: n.formData.yhaddress || "",
+                                          checkscene: "station",
                                         }
                                       );
                                   },
@@ -7770,7 +8878,7 @@
               "QY" == this.role
                 ? (t.qyguid = this.qyguid)
                 : (t.qyguid = this.formData.executedobject),
-                common.UtilAjax({
+                stationCheckAjax("passtonext", {
                   url: "".concat(Config.serverUrl, "tarqwxyjgrest2/passtonext"),
                   data: { paras: t },
                   contentType: "application/json",
@@ -7852,7 +8960,7 @@
           getCanhandle: function () {
             var t = this;
             ejs.ui.showWaiting(),
-              common.UtilAjax({
+              stationCheckAjax("canhandle", {
                 url: "".concat(Config.serverUrl, "tarqwxyjgrest1/canhandle"),
                 data: {
                   validatedata: "Rqdjbs",
@@ -8286,12 +9394,16 @@
             hasNotChecked: !0,
             isRefresh: void 0,
             rowGuid: "",
-            czlx: y["a"].getExtraDataByKey("type") || "01",
+            czlx: stationCheckString(
+              stationCheckExtraData(["type", "czlx", "stationType"], "01")
+            ),
             status: y["a"].getExtraDataByKey("status") || "",
             isFlow: "",
             messageitemguid: y["a"].getExtraDataByKey("messageitemguid") || "",
             columns: [],
-            isuser: y["a"].getExtraDataByKey("isuser") || "",
+            isuser: stationCheckString(
+              stationCheckExtraData(["isuser", "userType", "isUser"])
+            ),
             disrowguid: y["a"].getExtraDataByKey("dispenseguid") || "",
             mobile: "",
             userGuid: "",
@@ -8309,6 +9421,7 @@
               tasktype: "",
               czguid: "",
               executedobject: "",
+              yhaddress: stationCheckPageAddress(),
               remark: "",
             },
             type: "1",
@@ -8345,10 +9458,25 @@
             console.log("resfrsh"), ejs.page.reload();
           else if (!1 === this.isRefresh) {
             if (
-              ((this.chooseobject = this.$store.state.chooseobject),
-              (this.formData.executedobjectTxt = this.chooseobject.name),
-              (this.formData.executedobject = this.chooseobject.qyguid),
-              (this.formData.czguid = this.chooseobject.rowguid),
+              ((this.chooseobject = this.$store.state.chooseobject || {}),
+              (this.formData.executedobjectTxt =
+                this.chooseobject.name || ""),
+              (this.formData.executedobject =
+                this.chooseobject.qyguid || ""),
+              (this.formData.czguid = this.chooseobject.rowguid || ""),
+              (this.formData.yhaddress =
+                stationCheckAddress(
+                  this.chooseobject,
+                  this.formData.yhaddress || ""
+                ) || ""),
+              this.restoreYhAddress(),
+              this.rememberYhAddress(),
+              stationCheckApiLog("选择", "被检单位", {
+                name: this.chooseobject.name || "",
+                qyguid: this.chooseobject.qyguid || "",
+                czguid: this.chooseobject.rowguid || "",
+                yhaddress: this.formData.yhaddress,
+              }),
               (this.signImg = this.$store.state.signImg || ""),
               (this.beSignImg = this.$store.state.beSignImg || ""),
               this.signImg)
@@ -8377,6 +9505,7 @@
             "" == this.rowGuid
               ? ((this.isFlow = !1), (this.rowGuid = y["a"].uuid()))
               : (this.isFlow = !0),
+            this.restoreYhAddress(),
             e &&
               ((this.userGuid = e.userguid),
               (this.userName = e.displayname),
@@ -8398,9 +9527,86 @@
         },
         watch: {},
         mounted: function () {},
-        methods: {
+          methods: {
+            normalizeImageList: function (t) {
+            var e = Config.preUrl || "";
+            return (Array.isArray(t) ? t : []).map(function (t) {
+              var i = t || {},
+                n = i.content || i.url || i.imgurl || i.AttachUrl || "",
+                a = i.attachguid || i.AttachGuid || i.guid || "";
+              return (
+                n &&
+                  0 !== n.indexOf("data:") &&
+                  0 !== n.indexOf("blob:") &&
+                  !/^(https?:)?\/\//i.test(n) &&
+                  e &&
+                  0 !== n.indexOf(e) &&
+                  (n = e + n),
+                Object.assign({}, i, {
+                  attachguid: a,
+                  AttachGuid: i.AttachGuid || a,
+                  guid: a,
+                  url: n,
+                  content: i.content || n,
+                  isImage: !0,
+                })
+              );
+            });
+          },
+          restoreYhAddress: function () {
+            var e = stationCheckPageAddress(),
+              i = stationCheckStoredAddress(
+                this.rowGuid,
+                this.formData.executedobject
+              ),
+              n = stationCheckStoredUnitAddress(
+                this.formData.executedobject ||
+                  stationCheckExtraData(["qyguid", "executedobject"], "")
+              ),
+              t = stationCheckAddress(
+              [
+                this.formData.yhaddress,
+                e,
+                i,
+                n,
+              ],
+              ""
+            );
+            return (
+              stationCheckApiLog("地址恢复", "inspection_useradd", {
+                rowguid: this.rowGuid,
+                qyguid:
+                  this.formData.executedobject ||
+                  stationCheckExtraData(["qyguid", "executedobject"], ""),
+                sources: {
+                  form: this.formData.yhaddress || "",
+                  page: e,
+                  taskCache: i,
+                  unitCache: n,
+                },
+                final: t || this.formData.yhaddress || "",
+              }),
+              t &&
+                t !== this.formData.yhaddress &&
+                this.$set(this.formData, "yhaddress", t),
+              this.formData.yhaddress || ""
+            );
+          },
+          rememberYhAddress: function () {
+            var t = this.formData.yhaddress || "";
+            return (
+              t &&
+                stationCheckStoreAddress(
+                  this.rowGuid,
+                  t,
+                  this.formData.executedobject
+                ),
+              t
+            );
+          },
           openPage: function (t, e) {
-            console.clear(),
+            var i = this.restoreYhAddress();
+            this.rememberYhAddress(),
               console.log(
                 "canedit",
                 !(!this.noyh && !this.hasNotChecked) && this.canhandle
@@ -8408,6 +9614,17 @@
               console.log("canhandle", this.canhandle),
               console.log("noyh", this.noyh),
               console.log("hasNotChecked", this.hasNotChecked),
+              stationCheckApiLog("跳转", "checksheet_add", {
+                naireguid: t.naireguid,
+                rowguid: this.rowGuid,
+                idx: e,
+                type: this.czlx,
+                isuser: this.isuser,
+                qyguid: this.formData.executedobject || "",
+                yhaddress: this.formData.yhaddress || "",
+                outgoingAddress: i || "",
+                checkscene: "station",
+              }),
               ejs.page.open({
                 pageUrl: "../checksheet/checksheet_add",
                 pageStyle: 1,
@@ -8419,6 +9636,17 @@
                   rowguid: this.rowGuid,
                   idx: e,
                   canedit: !0,
+                  type: this.czlx,
+                  czlx: this.czlx,
+                  stationType: this.czlx,
+                  isuser: this.isuser,
+                  userType: this.isuser,
+                  isUser: this.isuser,
+                  qyguid: this.formData.executedobject || "",
+                  yhaddress: i || "",
+                  address: i || "",
+                  unitAddress: i || "",
+                  checkscene: "station",
                 },
                 useRouter: !0,
                 success: function (t) {},
@@ -8428,25 +9656,46 @@
           getDetail: function () {
             var t = this;
             ejs.ui.showWaiting(),
-              common.UtilAjax({
+              stationCheckAjax("czaqdetail", {
                 url: "".concat(Config.serverUrl, "tarqwxyjgrest1/czaqdetail"),
                 data: { paras: { rowguid: this.rowGuid } },
                 contentType: "application/json",
                 success: function (e) {
                   if ((ejs.ui.closeWaiting(), e)) {
                     var i = e;
-                    (t.formData.qytypeTxt = i.data.cztype),
+                    (t.czlx = String(
+                      i.data.qytype || i.data.type || t.czlx || ""
+                    )),
+                      null != i.data.isuser &&
+                        (t.isuser = String(i.data.isuser)),
+                      (t.formData.qytypeTxt = i.data.cztype),
                       (t.formData.executedobjectTxt = i.data.executedobject),
                       (t.formData.tasktypeTxt = i.data.tasktype || ""),
                       (t.formData.executedobject = i.data.qyguid),
-                      (t.fileList = i.pic.xcimages),
+                      (t.formData.yhaddress = stationCheckAddress(
+                        [
+                          i.data,
+                          t.formData.yhaddress,
+                          stationCheckStoredAddress(
+                            t.rowGuid,
+                            i.data && (i.data.qyguid || i.data.executedobject)
+                          ),
+                          t.yhaddress,
+                        ],
+                        ""
+                      )),
+                      t.rememberYhAddress(),
+                      (t.fileList = t.normalizeImageList(
+                        (i.pic && i.pic.xcimages) || []
+                      )),
                       (t.isescalation = i.data.isescalation),
-                      i.pic &&
-                        i.pic.xcimages.length > 0 &&
-                        (t.fileList.forEach(function (t) {
-                          t.isImage = !0;
+                      stationCheckApiLog("回显", "czaqdetail", {
+                          type: t.czlx,
+                          isuser: t.isuser,
+                          yhaddress: t.formData.yhaddress,
+                          imageCount: t.fileList.length,
+                          images: stationCheckImageSummary(t.fileList),
                         }),
-                        console.log("IMGLIST", t.fileList)),
                       i.pic &&
                         i.pic.xjrqmimages.length > 0 &&
                         (t.signB64 = ""
@@ -8466,7 +9715,7 @@
           getExecutedobject: function () {
             var t = this;
             ejs.ui.showWaiting(),
-              common.UtilAjax({
+              stationCheckAjax("getexecutedobject", {
                 url: "".concat(
                   Config.serverUrl,
                   "tarqwxyjgrest1/getexecutedobject"
@@ -8489,6 +9738,7 @@
                             text: t.name,
                             value: t.qyguid,
                             czguid: t.rowguid,
+                            address: stationCheckAddress(t, ""),
                           };
                         }))
                       : ejs.ui.toast(e.ReturnInfo.Description);
@@ -8499,7 +9749,7 @@
           },
           getJCB: function () {
             var t = this;
-            common.UtilAjax({
+            stationCheckAjax("getnairelist", {
               url: "".concat(Config.serverUrl, "tarqwxyjgrest1/getnairelist"),
               data: { paras: { rowguid: this.rowGuid, type: "all" } },
               contentType: "application/json",
@@ -8521,7 +9771,7 @@
           },
           getCodeName: function (t) {
             var e = this;
-            common.UtilAjax({
+            stationCheckAjax("getcodeitems_V6", {
               url: "".concat(
                 Config.serverUrl,
                 "tarqwxcommonrest/getcodeitems_V6"
@@ -8584,6 +9834,7 @@
                   value: e.value,
                   name: t,
                   czguid: e.czguid || "",
+                  address: stationCheckAddress(e, ""),
                 };
               })),
                 (this.showPicker = !0);
@@ -8596,7 +9847,10 @@
             (this.showPicker = !1),
               (this.formData[t.name] = t.value),
               (this.formData["".concat(t.name, "Txt")] = t.text),
-              "executedobject" == t.name && (this.formData.czguid = t.czguid),
+              "executedobject" == t.name &&
+                ((this.formData.czguid = t.czguid),
+                (this.formData.yhaddress = stationCheckAddress(t, "")),
+                this.rememberYhAddress()),
               console.log(this.formData);
           },
           clearSign: function (t) {
@@ -8609,7 +9863,11 @@
                 (this.$store.state.beSignB64 = ""));
           },
           previewImg: function (t) {
-            console.log("fiel", t), Object(Z["a"])([t.content]);
+            console.log("父页面附件预览", {
+              url: t && t.url,
+              attachguid: t && (t.attachguid || t.AttachGuid || t.guid),
+            }),
+              Object(Z["a"])([t.content]);
           },
           beforeRead: function (t) {
             return (
@@ -8628,7 +9886,11 @@
               e = this;
             return function (i) {
               Object(D["a"])(i.file, i.file.name).then(function (n) {
-                console.log(i.file),
+                console.log("父页面附件准备上传", {
+                  name: i.file.name,
+                  type: i.file.type,
+                  size: i.file.size,
+                }),
                   i.file.type.indexOf("VIDEO") > -1 ||
                   i.file.type.indexOf("video") > -1 ||
                   i.file.type.indexOf("HEVC") > -1 ||
@@ -8640,6 +9902,18 @@
                     ? (ejs.ui.toast("附件上传不支持视频文件！"),
                       (i.status = "error"))
                     : (ejs.ui.showWaiting("上传中..."),
+                      stationCheckApiLog("请求", "uploadfile", {
+                        fileMeta: {
+                          name: i.file.name,
+                          index: e.fileList.length - 1,
+                        },
+                        params: {
+                          loginid: t.userName,
+                          attachsource: "40",
+                          clienttag: "commonfile",
+                          cliengguid: t.rowGuid,
+                        },
+                      }),
                       y["a"].upload({
                         url: "".concat(
                           Config.serverUrl,
@@ -8656,26 +9930,44 @@
                         files: [{ name: i.file.name, file: n.fileresult }],
                         beforeSend: function () {},
                         success: function (t) {
+                          stationCheckApiLog("响应", "uploadfile", {
+                            fileMeta: {
+                              name: i.file.name,
+                              index: e.fileList.length - 1,
+                            },
+                            response: t,
+                          }),
                           t &&
                             t.ReturnInfo &&
                             "1" === t.ReturnInfo.code &&
-                            (console.log("fileresult", n),
-                            (i = n.fileresult),
+                            ((i = n.fileresult),
                             (i.status = "success"),
                             (i.attachguid = t.data[0].AttachGuid),
                             (i.content = n.base64),
                             (i.url = t.data[0].AttachUrl),
                             (i.isImage = !0),
-                            console.log("file11111111", i),
+                            console.log("父页面附件上传成功", {
+                              attachguid: i.attachguid,
+                              url: i.url,
+                            }),
                             (e.fileList[e.fileList.length - 1] = i),
                             e.$set(e.fileList, e.fileList.length - 1, i),
-                            console.log(e.fileList),
+                            console.log("父页面附件列表更新", {
+                              count: e.fileList.length,
+                            }),
                             ejs.ui.closeWaiting({
                               success: function (t) {},
                               error: function (t) {},
                             }));
                         },
-                        error: function () {
+                        error: function (t) {
+                          stationCheckApiLog("失败", "uploadfile", {
+                            fileMeta: {
+                              name: i.file.name,
+                              index: e.fileList.length - 1,
+                            },
+                            error: t,
+                          }),
                           ejs.ui.closeWaiting({
                             success: function (t) {},
                             error: function (t) {},
@@ -8686,7 +9978,22 @@
             };
           },
           uploadSign: function (t) {
-            y["a"].upload({
+            stationCheckApiLog("请求", "uploadfile", {
+              fileMeta: {
+                name:
+                  "90" == t && this.signImg
+                    ? this.signImg.name
+                    : this.beSignImg && this.beSignImg.name,
+                clienttag: t,
+              },
+              params: {
+                loginid: this.mobile,
+                attachsource: "40",
+                clienttag: t,
+                cliengguid: this.rowGuid,
+              },
+            }),
+              y["a"].upload({
               url: "".concat(Config.serverUrl, "tarqwxcommonrest/uploadfile"),
               data: {
                 params: JSON.stringify({
@@ -8703,17 +10010,25 @@
                 },
               ],
               beforeSend: function () {},
-              success: function (t) {
-                t && t.ReturnInfo && t.ReturnInfo.code;
+              success: function (e) {
+                stationCheckApiLog("响应", "uploadfile", {
+                  fileMeta: { clienttag: t },
+                  response: e,
+                }),
+                  e && e.ReturnInfo && e.ReturnInfo.code;
               },
-              error: function () {},
+              error: function (e) {
+                stationCheckApiLog("失败", "uploadfile", {
+                  fileMeta: { clienttag: t },
+                  error: e,
+                });
+              },
             });
           },
           deleteFile: function () {
             var t = this;
             return function (e) {
-              common
-                .UtilAjax({
+              stationCheckAjax("deleteattach", {
                   url: "".concat(
                     Config.serverUrl,
                     "tarqwxcommonrest/deleteattach"
@@ -8740,8 +10055,9 @@
           },
           addTask: function () {
             var t = this;
+            this.restoreYhAddress(), this.rememberYhAddress(),
             ejs.ui.showWaiting(),
-              common.UtilAjax({
+              stationCheckAjax("addtask", {
                 url: "".concat(Config.serverUrl, "tarqwxyjgrest1/addtask"),
                 data: {
                   paras: {
@@ -8774,7 +10090,7 @@
           sendTask: function () {
             var t = this;
             ejs.ui.showWaiting(),
-              common.UtilAjax({
+              stationCheckAjax("sendtask", {
                 url: "".concat(Config.serverUrl, "tarqwxyjgrest1/sendtask"),
                 data: {
                   validatedata: "Rqdjbs",
@@ -8813,14 +10129,10 @@
                       switch ((t.prev = t.next)) {
                         case 0:
                           if (
-                            (console.clear(),
-                            console.log(
-                              "-------------------fileList-----------------------"
-                            ),
-                            console.log(this.fileList),
-                            console.log(
-                              "--------------------fileList----------------------"
-                            ),
+                            (console.log("父页面提交前附件", {
+                              count: this.fileList.length,
+                              images: stationCheckImageSummary(this.fileList),
+                            }),
                             (e = this.fileList.some(function (t) {
                               t.status;
                             })),
@@ -8881,6 +10193,16 @@
                                             n.formData.executedobject ||
                                             n.qyguid ||
                                             "",
+                                          type: n.czlx,
+                                          czlx: n.czlx,
+                                          stationType: n.czlx,
+                                          isuser: n.isuser,
+                                          userType: n.isuser,
+                                          isUser: n.isuser,
+                                          yhaddress: n.formData.yhaddress || "",
+                                          address: n.formData.yhaddress || "",
+                                          unitAddress: n.formData.yhaddress || "",
+                                          checkscene: "station",
                                         }
                                       );
                                   },
@@ -8916,7 +10238,7 @@
             "QY" == this.role
               ? (t.qyguid = this.qyguid)
               : (t.qyguid = this.formData.executedobject),
-              common.UtilAjax({
+              stationCheckAjax("passtonext", {
                 url: "".concat(Config.serverUrl, "tarqwxyjgrest2/passtonext"),
                 data: { paras: t },
                 contentType: "application/json",
@@ -8995,7 +10317,7 @@
           getCanhandle: function () {
             var t = this;
             ejs.ui.showWaiting(),
-              common.UtilAjax({
+              stationCheckAjax("canhandle", {
                 url: "".concat(Config.serverUrl, "tarqwxyjgrest1/canhandle"),
                 data: {
                   validatedata: "Rqdjbs",
@@ -13716,9 +15038,21 @@
             );
           },
           itemClick: function (t) {
-            var e = "./index.html#/inspectionadd/inspection_add";
+            var e = "./index.html#/inspectionadd/inspection_add",
+              i = t.qyguid || t.executedobject || "",
+              n = stationCheckAddress(
+                [t, stationCheckStoredAddress(t.rowguid, i)],
+                ""
+              );
             1 == ut.isuser &&
               (e = "./index.html#/inspectionadd/inspection_useradd"),
+              stationCheckApiLog("跳转", "inspectionadd", {
+                rowguid: t.rowguid,
+                type: ut.curtype || t.qytype || t.type || "",
+                isuser: ut.isuser,
+                qyguid: i,
+                yhaddress: n,
+              }),
               ejs.page.open({
                 pageUrl: e,
                 pageStyle: 1,
@@ -13729,6 +15063,17 @@
                   status: ut.status,
                   dispenseguid: t.dispenseguid,
                   isuser: ut.isuser,
+                  type: ut.curtype || t.qytype || t.type || "",
+                  czlx: ut.curtype || t.qytype || t.type || "",
+                  stationType: ut.curtype || t.qytype || t.type || "",
+                  userType: ut.isuser,
+                  isUser: ut.isuser,
+                  qyguid: i,
+                  czguid: t.czguid || "",
+                  yhaddress: n,
+                  address: n,
+                  unitAddress: n,
+                  checkscene: "station",
                 },
                 useRouter: !1,
                 success: function (t) {},
@@ -14581,7 +15926,9 @@
             isRefresh: void 0,
             tabinfo: ["hcz", "wyh", "dzg", "dfh", "yxh"],
             curType: y["a"].getExtraDataByKey("type") || "",
-            isuser: y["a"].getExtraDataByKey("isuser") || "",
+            isuser: (function (t) {
+              return null == t ? "" : String(t);
+            })(y["a"].getExtraDataByKey("isuser")),
             active: 0,
             keyWord: "",
             show: !1,
@@ -22124,12 +23471,6 @@
       return r["a"];
     });
     i("3461");
-    Config.isDebugPanel &&
-      Object(s["a"])({
-        inject: "head",
-        src: "./lib/vconsole.min.js",
-        type: "js",
-      }),
       Config.isTestPerformance &&
         Object(s["a"])({
           inject: "body",
@@ -25485,7 +26826,6 @@
             },
             refreshToken: function () {},
           },
-          isDebugPanel: 0,
           isMock: !0,
           isProductionExternalMock: !0,
           isTestPerformance: 0,
